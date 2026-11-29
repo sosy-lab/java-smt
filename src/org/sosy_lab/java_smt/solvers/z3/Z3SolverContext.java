@@ -87,6 +87,8 @@ public final class Z3SolverContext extends AbstractSolverContext {
       bit-blast: reduce bit-vector expressions into SAT.
       bit2int: simplify bit2int expressions.
       blast-term-ite: blast term if-then-else by hoisting them.
+      bv-divrem-bounds: add range lemmas for bit-vector division/remainder terms with a symbolic \
+      divisor.
       bv-slice: simplify using bit-vector slices.
       bv1-blast: reduce bit-vector expressions into bit-vectors of size 1 (notes: only equality, \
       extract and concat are supported).
@@ -104,6 +106,16 @@ public final class Z3SolverContext extends AbstractSolverContext {
       elim-unconstrained: eliminate unconstrained variables.
       euf-completion: simplify modulo congruence closure.
       factor: polynomial factorization.
+      ff-disjunctive: rewrite disjunctive Boolean field domains as polynomial equations.
+      ff-simplify: simplify prime-field goals ahead of QF_FF decision procedures.
+      ff-wires: eliminate acyclic wire definitions in prime-field goals.
+      ff-zero-test: derive Boolean zero-test indicators for prime-field goals.
+      fold-unfold: solve for variables.
+      injectivity: Identifies and applies injectivity axioms.
+      lambda-macros: unfold constants defined as lambda terms (shallow embeddings of higher-order \
+      operators), inlining and beta-reducing occurrences.
+      leibniz-instantiation: synthesize and add Leibniz-equality style predicate instantiations \
+      for quantified predicate variables applied to distinct argument terms.
       max-bv-sharing: use heuristics to maximize the sharing of bit-vector expressions such as \
       adders and multipliers.
       ng-push-app-ite: Push functions over if-then-else within non-ground terms only.
@@ -117,11 +129,14 @@ public final class Z3SolverContext extends AbstractSolverContext {
       push-app-ite-conservative: Push functions over if-then else.
       qe-light: apply light-weight quantifier elimination.
       randomizer: shuffle assertions and rename uninterpreted functions.
+      recfun-finder: detect recursive-function definitions encoded as universally quantified \
+      axioms.
       reduce-args: reduce the number of arguments of function applications, when for all \
       occurrences of a function f the i-th is a value.
       refine-injectivity: refine injectivity axioms.
       simplify: apply simplification rules.
       solve-eqs: solve for variables.
+      special-relations: detect and replace by special relations.
       """;
 
   // Note: the options with : are named slightly differently when used normally
