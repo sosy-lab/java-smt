@@ -189,6 +189,11 @@ public class BoolectorNativeApiTest {
     }
   }
 
+  // Boolector adds trailing whitespace before line breaks in the dump. A text block would need
+  // '\s' to keep it, as javac strips trailing whitespace in text blocks, but Error Prone reports
+  // '\s' as MisleadingEscapedSpace if the source has CRLF line endings, e.g., in a checkout on
+  // Windows. Thus, we use string concatenation instead of the suggested text block.
+  @SuppressWarnings("StringConcatToTextBlock")
   @Test
   public void dumpFormulaTest() throws InvalidConfigurationException {
     ConfigurationBuilder config = Configuration.builder();
@@ -207,23 +212,22 @@ public class BoolectorNativeApiTest {
       BooleanFormula f = bfmgr.or(fa, bfmgr.and(fb, fc));
       String s = mgr.dumpFormula(f).toString();
       // TODO Boolector has no Boolean sort and dumps Boolean operators as bit-vector operators.
-      // Boolector adds trailing whitespace before line breaks, which we keep with '\s'.
       assertThat(s)
           .isEqualTo(
-              """
-              (declare-fun a () (_ BitVec 1))
-              (declare-fun b () (_ BitVec 1))
-              (declare-fun c () (_ BitVec 1))
-              (assert (distinct\s
-               (bvnot\s
-                (bvand\s
-                 (bvnot a)\s
-                 (bvnot\s
-                  (bvand b c)))) #b0))
-              """);
+              "(declare-fun a () (_ BitVec 1))\n"
+                  + "(declare-fun b () (_ BitVec 1))\n"
+                  + "(declare-fun c () (_ BitVec 1))\n"
+                  + "(assert (distinct \n"
+                  + " (bvnot \n"
+                  + "  (bvand \n"
+                  + "   (bvnot a) \n"
+                  + "   (bvnot \n"
+                  + "    (bvand b c)))) #b0))\n");
     }
   }
 
+  // Trailing whitespace in the dump, see dumpFormulaTest.
+  @SuppressWarnings("StringConcatToTextBlock")
   @Test
   public void dumpFormulaWithUfAndQuotedSymbolOnStackTest()
       throws InvalidConfigurationException, InterruptedException {
@@ -251,13 +255,11 @@ public class BoolectorNativeApiTest {
         // see dumpVariableWithAssertionsOnStackTest.
         assertThat(s)
             .isEqualTo(
-                """
-                (declare-fun |BTOR_2@main x| () (_ BitVec 8))
-                (declare-fun BTOR_2@f ((_ BitVec 8)) (_ BitVec 8))
-                (assert\s
-                 (= |BTOR_2@main x|\s
-                  (BTOR_2@f |BTOR_2@main x|)))
-                """);
+                "(declare-fun |BTOR_2@main x| () (_ BitVec 8))\n"
+                    + "(declare-fun BTOR_2@f ((_ BitVec 8)) (_ BitVec 8))\n"
+                    + "(assert \n"
+                    + " (= |BTOR_2@main x| \n"
+                    + "  (BTOR_2@f |BTOR_2@main x|)))\n");
       }
     }
   }
