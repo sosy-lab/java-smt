@@ -416,11 +416,17 @@ public class BoolectorNativeApiTest {
     String[] arrayValues = arrayHelperArray[1];
     Arrays.sort(arrayValues);
 
-    // TODO: Is it better to convert arrays into lists and check via containsExactlyElementsIn() or
-    // sort them and compare?
-    assertThat(arrayValueIndices).isEqualTo(arrayIndices);
-    assertThat(arrayValueValues).isEqualTo(arrayValues);
-    assertThat(arrayValueIndices).asList().containsExactly("00000010", "00000101");
+    assertThat(arrayIndices).asList().containsExactly("00000010", "00000101");
+    assertThat(arrayValues).asList().containsExactly("00000000", "01111011");
+    // Boolector 3.2.4 returns a constant array (default value 0) with stores as value of an array:
+    //   (store (store ((as const (Array (_ BitVec 8) (_ BitVec 8))) #b00000000)
+    //     #b00000101 #b01111011) #b00000010 #b00000000)
+    // In an array assignment, Boolector uses the index "*" for the default value of a constant
+    // array, i.e., for the value of all indices that are not listed separately.
+    // Thus, the assignment of this value is {5 -> 123, * -> 0}. There is no entry for index 2,
+    // as its value equals the default value.
+    // Note that indices and values are sorted separately, i.e., we do not check the pairs.
+    assertThat(arrayValueIndices).asList().containsExactly("*", "00000101");
     assertThat(arrayValueValues).asList().containsExactly("00000000", "01111011");
   }
 
