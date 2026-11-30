@@ -25,3 +25,45 @@ index b51e10a1..a675f90e 100644
  if(GMP_FOUND)
    target_include_directories(boolector PRIVATE ${GMP_INCLUDE_DIR})
    target_link_libraries(boolector ${GMP_LIBRARIES})
+diff --git a/src/dumper/btordumpsmt.c b/src/dumper/btordumpsmt.c
+index 61946c94..5a37fa77 100644
+--- a/src/dumper/btordumpsmt.c
++++ b/src/dumper/btordumpsmt.c
+@@ -1810,6 +1810,21 @@ btor_dumpsmt_dump (Btor *btor, FILE *file)
+   dump_smt_aux (btor, file, 0, 0);
+ }
+ 
++/* Added for JavaSMT: dump the given roots as assertions,
++ * including the declarations of all used symbols. */
++void
++btor_dumpsmt_dump_roots (Btor *btor,
++                         FILE *file,
++                         BtorNode **roots,
++                         uint32_t nroots)
++{
++  assert (btor);
++  assert (file);
++  assert (roots);
++  assert (nroots > 0);
++  dump_smt_aux (btor, file, roots, nroots);
++}
++
+ void
+ btor_dumpsmt_dump_node (Btor *btor, FILE *file, BtorNode *exp, uint32_t depth)
+ {
+diff --git a/src/dumper/btordumpsmt.h b/src/dumper/btordumpsmt.h
+index faa332f3..d2475997 100644
+--- a/src/dumper/btordumpsmt.h
++++ b/src/dumper/btordumpsmt.h
+@@ -20,6 +20,11 @@ void btor_dumpsmt_dump_node (Btor* btor,
+ 
+ void btor_dumpsmt_dump (Btor* btor, FILE* file);
+ 
++void btor_dumpsmt_dump_roots (Btor* btor,
++                              FILE* file,
++                              BtorNode** roots,
++                              uint32_t nroots);
++
+ void btor_dumpsmt_dump_const_value (Btor* btor,
+                                     const BtorBitVector* bits,
+                                     uint32_t base,
