@@ -105,13 +105,13 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
   }
 
   private @Nullable Parameters newSearchParameters(Yices2Parameters options) {
-    if (options.searchParameters.isEmpty()) {
+    if (options.parsedSearchParameters.isEmpty()) {
       return null;
     }
     Parameters params = new Parameters();
     // Yices uses these defaults for a SAT check without parameters
     params.defaultsForContext(curEnv);
-    options.searchParameters.forEach(params::setParam);
+    options.parsedSearchParameters.forEach(params::setParam);
     return params;
   }
 

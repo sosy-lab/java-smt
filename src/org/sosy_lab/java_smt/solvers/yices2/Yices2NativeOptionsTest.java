@@ -417,23 +417,23 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
   }
 
   @Test
-  public void furtherOptionsAreUsedForAllChecksTest()
+  public void searchParametersAreUsedForAllChecksTest()
       throws InvalidConfigurationException, SolverException, InterruptedException {
     // The default branching of DPLL(T) sets some of the variables to false
     setAdditionalConfigOptionForSolver("solver.yices2.solverType", "dpllt");
     assertThat(allVariablesTrueInModels()).containsExactly(false, false, false);
 
-    setAdditionalConfigOptionForSolver("solver.yices2.furtherOptions", "branching=positive");
+    setAdditionalConfigOptionForSolver("solver.yices2.searchParameters", "branching=positive");
     assertThat(allVariablesTrueInModels()).containsExactly(true, true, true);
 
     // MCSAT accepts the parameters, too
     setAdditionalConfigOptionForSolver("solver.yices2.solverType", "mcsat");
-    assertNonLinearArithmeticIsSupported("solver type mcsat with further options");
+    assertNonLinearArithmeticIsSupported("solver type mcsat with search parameters");
   }
 
   @Test
-  public void furtherOptionsRejectsInvalidParametersTest() {
-    for (String furtherOptions :
+  public void searchParametersRejectInvalidParametersTest() {
+    for (String searchParameters :
         ImmutableList.of(
             "unknown-parameter=1",
             "branching=sideways",
@@ -444,8 +444,8 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
               InvalidConfigurationException.class,
               () ->
                   setAdditionalConfigOptionForSolver(
-                      "solver.yices2.furtherOptions", furtherOptions));
-      assertWithMessage("error message for %s", furtherOptions)
+                      "solver.yices2.searchParameters", searchParameters));
+      assertWithMessage("error message for %s", searchParameters)
           .that(e)
           .hasMessageThat()
           .startsWith("Invalid Yices2");
@@ -453,7 +453,7 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
   }
 
   @Test
-  public void furtherOptionsRejectsDedicatedOptionsTest() {
+  public void searchParametersRejectDedicatedOptionsTest() {
     ImmutableMap<String, String> dedicatedOptions =
         ImmutableMap.of(
             "logic=QF_BV", "solver.yices2.logic",
@@ -465,7 +465,7 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
               InvalidConfigurationException.class,
               () ->
                   setAdditionalConfigOptionForSolver(
-                      "solver.yices2.furtherOptions", entry.getKey()));
+                      "solver.yices2.searchParameters", entry.getKey()));
       assertWithMessage("error message for %s", entry.getKey())
           .that(e)
           .hasMessageThat()

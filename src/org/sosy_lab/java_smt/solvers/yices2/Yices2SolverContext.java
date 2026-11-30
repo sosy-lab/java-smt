@@ -118,17 +118,17 @@ public final class Yices2SolverContext extends AbstractSolverContext {
     @Option(
         secure = true,
         description =
-            "Further search parameters for Yices2, applied on top of the defaults that Yices2"
+            "Search parameters for Yices2, applied on top of the defaults that Yices2"
                 + " selects for the backend, logic and mode. They are used for all SAT checks of a"
                 + " prover, but not for the MCSAT contexts that compute interpolants."
                 + " Format: \"name=value\" with ',' to separate parameters. Parameter names and"
                 + " values can be found in the Yices2 documentation:"
                 + " https://yices.csl.sri.com/doc/parameters.html"
                 + " Example: \"branching=theory,randomness=0\".")
-    private String furtherOptions = "";
+    private String searchParameters = "";
 
-    /** The search parameters from {@link #furtherOptions}, already checked by Yices2. */
-    final ImmutableMap<String, String> searchParameters;
+    /** The search parameters from {@link #searchParameters}, already checked by Yices2. */
+    final ImmutableMap<String, String> parsedSearchParameters;
 
     /** Yices2 settings that are no search parameters, but have a dedicated option. */
     private static final ImmutableMap<String, String> DEDICATED_OPTIONS =
@@ -148,14 +148,14 @@ public final class Yices2SolverContext extends AbstractSolverContext {
                     + " solver.yices2.logic.")
                 .formatted(mode));
       }
-      searchParameters = parseSearchParameters(furtherOptions);
+      parsedSearchParameters = parseSearchParameters(searchParameters);
     }
 
     /**
      * Parses the search parameters and sets them once in a temporary record, so that Yices2 rejects
      * invalid names and values when the context is created, and not in a prover.
      */
-    private static ImmutableMap<String, String> parseSearchParameters(String pFurtherOptions)
+    private static ImmutableMap<String, String> parseSearchParameters(String pSearchParameters)
         throws InvalidConfigurationException {
       MapSplitter optionSplitter =
           Splitter.on(',')
@@ -164,10 +164,10 @@ public final class Yices2SolverContext extends AbstractSolverContext {
               .withKeyValueSeparator(Splitter.on('=').limit(2).trimResults());
       ImmutableMap<String, String> parameters;
       try {
-        parameters = ImmutableMap.copyOf(optionSplitter.split(pFurtherOptions));
+        parameters = ImmutableMap.copyOf(optionSplitter.split(pSearchParameters));
       } catch (IllegalArgumentException e) {
         throw new InvalidConfigurationException(
-            "Invalid Yices2 option in \"" + pFurtherOptions + "\": " + e.getMessage(), e);
+            "Invalid Yices2 option in \"" + pSearchParameters + "\": " + e.getMessage(), e);
       }
       try (Parameters record = new Parameters()) {
         for (Map.Entry<String, String> parameter : parameters.entrySet()) {
