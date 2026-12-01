@@ -30,6 +30,10 @@ SPDX-License-Identifier: Apache-2.0
 - Yices2 has the new option `solver.yices2.searchParameters` to set search parameters, e.g.,
   `branching=theory,randomness=0`. They are applied on top of the search parameters that Yices2
   tunes for the backend and logic.
+- Yices2 has the new option `solver.yices2.preprocessingOptions` to enable or disable preprocessing
+  options, e.g., `break-symmetries=true,var-elim=false`. They are applied on top of the defaults that
+  Yices2 selects for the logic and mode, and only affect DPLL(T), as MCSAT does not preprocess
+  assertions.
 
 ## JavaSMT 7.0.0
 

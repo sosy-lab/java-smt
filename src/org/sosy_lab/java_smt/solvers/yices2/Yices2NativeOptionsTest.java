@@ -8,6 +8,7 @@
 
 package org.sosy_lab.java_smt.solvers.yices2;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
@@ -15,8 +16,11 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.primitives.Ints;
 import com.sri.yices.Model;
 import com.sri.yices.Status;
+import com.sri.yices.Terms;
+import com.sri.yices.Types;
 import com.sri.yices.Yices;
 import com.sri.yices.YicesException;
 import java.math.BigInteger;
@@ -47,6 +51,17 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
   private static final ImmutableList<String> LINEAR_LOGICS = ImmutableList.of("ALL", "QF_LIA");
   private static final ImmutableList<String> NON_LINEAR_LOGICS =
       ImmutableList.of("QF_NIA", "QF_AUFNIRA");
+  private static final ImmutableList<String> PREPROCESSING_OPTIONS =
+      ImmutableList.of(
+          "arith-elim",
+          "assert-ite-bounds",
+          "break-symmetries",
+          "bvarith-elim",
+          "eager-arith-lemmas",
+          "flatten",
+          "keep-ite",
+          "learn-eq",
+          "var-elim");
 
   // Yices error code CTX_OPERATION_NOT_SUPPORTED
   private static final int OPERATION_NOT_SUPPORTED = 401;
@@ -210,6 +225,62 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
       }
     }
     return result.build();
+  }
+
+  /**
+   * Creates a pigeonhole problem over an uninterpreted sort with one more pigeon than holes. With
+   * symmetry breaking, Yices solves it instantly for 10 holes, without it needs more than 5s. We
+   * create Yices terms directly, because JavaSMT does not support uninterpreted sorts.
+   */
+  private static int[] makePigeonholeFormulas(int holes) {
+    int sort = Types.newUninterpretedType();
+    ImmutableList.Builder<Integer> holeTerms = ImmutableList.builder();
+    for (int i = 0; i < holes; i++) {
+      holeTerms.add(Terms.newUninterpretedTerm(sort));
+    }
+    ImmutableList<Integer> allHoles = holeTerms.build();
+    ImmutableList.Builder<Integer> pigeons = ImmutableList.builder();
+    ImmutableList.Builder<Integer> formulas = ImmutableList.builder();
+    formulas.add(Terms.distinct(allHoles));
+    for (int i = 0; i <= holes; i++) {
+      int pigeon = Terms.newUninterpretedTerm(sort);
+      pigeons.add(pigeon);
+      // Each pigeon sits in one of the holes
+      formulas.add(
+          Terms.or(
+              allHoles.stream().map(hole -> Terms.eq(pigeon, hole)).collect(toImmutableList())));
+    }
+    // No two pigeons share a hole
+    formulas.add(Terms.distinct(pigeons.build()));
+    return Ints.toArray(formulas.build());
+  }
+
+  /** Checks the pigeonhole problem with 10 holes in a new prover. */
+  private boolean isPigeonholeUnsat() throws SolverException, InterruptedException {
+    try (Yices2AbstractProver<?> prover =
+        (Yices2AbstractProver<?>)
+            ((Yices2SolverContext) context).newProverEnvironment0(ImmutableSet.of())) {
+      prover.curEnv.assertFormulas(makePigeonholeFormulas(10));
+      return prover.isUnsat();
+    }
+  }
+
+  /**
+   * Creates y = ite(b, x + 1, x + 3) with x = a or x = a + 3 and y >= 7, which is satisfiable for a
+   * = 3 and unsatisfiable for a = 0. It uses arithmetic, equalities, disjunctions and an ite.
+   */
+  private BooleanFormula makeIteFormula(int a) {
+    IntegerFormula x = imgr.makeVariable("x");
+    IntegerFormula y = imgr.makeVariable("y");
+    return bmgr.and(
+        imgr.equal(
+            y,
+            bmgr.ifThenElse(
+                bmgr.makeVariable("b"),
+                imgr.add(x, imgr.makeNumber(1)),
+                imgr.add(x, imgr.makeNumber(3)))),
+        bmgr.or(imgr.equal(x, imgr.makeNumber(a)), imgr.equal(x, imgr.makeNumber(a + 3))),
+        imgr.greaterOrEquals(y, imgr.makeNumber(7)));
   }
 
   private void assertNonLinearArithmeticIsSupported(String message)
@@ -470,6 +541,91 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
           .that(e)
           .hasMessageThat()
           .endsWith("Use the option " + entry.getValue() + " instead.");
+    }
+  }
+
+  @Test
+  public void preprocessingOptionsEnableSymmetryBreakingTest()
+      throws InvalidConfigurationException, SolverException, InterruptedException {
+    // By default, Yices only breaks symmetries in the mode 'one-shot'
+    setAdditionalConfigOptionForSolver(
+        "solver.yices2.logic",
+        "QF_UF",
+        "solver.yices2.preprocessingOptions",
+        "break-symmetries=true");
+    shutdownAfter(10_000);
+    assertThat(isPigeonholeUnsat()).isTrue();
+
+    setAdditionalConfigOptionForSolver("solver.yices2.preprocessingOptions", "");
+    shutdownAfter(1000);
+    assertThrows(InterruptedException.class, this::isPigeonholeUnsat);
+  }
+
+  @Test
+  public void preprocessingOptionsDisableSymmetryBreakingTest()
+      throws InvalidConfigurationException, SolverException, InterruptedException {
+    setAdditionalConfigOptionForSolver(
+        "solver.yices2.logic", "QF_UF", "solver.yices2.mode", "one-shot");
+    shutdownAfter(10_000);
+    assertThat(isPigeonholeUnsat()).isTrue();
+
+    setAdditionalConfigOptionForSolver(
+        "solver.yices2.preprocessingOptions", "break-symmetries=false");
+    shutdownAfter(1000);
+    assertThrows(InterruptedException.class, this::isPigeonholeUnsat);
+  }
+
+  @Test
+  public void preprocessingOptionsKeepResultsTest()
+      throws InvalidConfigurationException, SolverException, InterruptedException {
+    for (String solverType : SOLVER_TYPES) {
+      for (String option : PREPROCESSING_OPTIONS) {
+        for (String value : ImmutableList.of("true", "false")) {
+          setAdditionalConfigOptionForSolver(
+              "solver.yices2.solverType",
+              solverType,
+              "solver.yices2.preprocessingOptions",
+              option + "=" + value);
+          try (ProverEnvironment prover =
+              context.newProverEnvironment(ProverOptions.GENERATE_MODELS)) {
+            BooleanFormula sat = makeIteFormula(3);
+            prover.push(sat);
+            assertWithMessage("%s=%s with %s", option, value, solverType)
+                .that(prover.isUnsat())
+                .isFalse();
+            try (var model = prover.getModel()) {
+              assertThat(model.evaluate(sat)).isTrue();
+            }
+            prover.pop();
+            prover.push(makeIteFormula(0));
+            assertWithMessage("%s=%s with %s", option, value, solverType)
+                .that(prover.isUnsat())
+                .isTrue();
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  public void preprocessingOptionsRejectInvalidOptionsTest() {
+    for (String preprocessingOptions :
+        ImmutableList.of(
+            "unknown-option=true",
+            "branching=true",
+            "var-elim=yes",
+            "var-elim",
+            "var-elim=true,var-elim=false")) {
+      InvalidConfigurationException e =
+          assertThrows(
+              InvalidConfigurationException.class,
+              () ->
+                  setAdditionalConfigOptionForSolver(
+                      "solver.yices2.preprocessingOptions", preprocessingOptions));
+      assertWithMessage("error message for %s", preprocessingOptions)
+          .that(e)
+          .hasMessageThat()
+          .startsWith("Invalid Yices2");
     }
   }
 }

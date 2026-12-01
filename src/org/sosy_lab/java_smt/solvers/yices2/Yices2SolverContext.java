@@ -11,6 +11,8 @@ package org.sosy_lab.java_smt.solvers.yices2;
 import com.google.common.base.Splitter;
 import com.google.common.base.Splitter.MapSplitter;
 import com.google.common.collect.ImmutableMap;
+import com.sri.yices.Config;
+import com.sri.yices.Context;
 import com.sri.yices.Parameters;
 import com.sri.yices.Yices;
 import com.sri.yices.YicesException;
@@ -130,6 +132,24 @@ public final class Yices2SolverContext extends AbstractSolverContext {
     /** The search parameters from {@link #searchParameters}, already checked by Yices2. */
     final ImmutableMap<String, String> parsedSearchParameters;
 
+    @Option(
+        secure = true,
+        description =
+            "Preprocessing options for Yices2, applied on top of the defaults that Yices2 selects"
+                + " for the logic and mode. They are used for the context of each prover, but not"
+                + " for the MCSAT contexts that compute interpolants. MCSAT ignores them, as it"
+                + " does not preprocess assertions. Some options only have an effect for certain"
+                + " logics, e.g., 'break-symmetries' for QF_UF."
+                + " Format: \"name=value\" with ',' to separate options, where the value 'true'"
+                + " enables and 'false' disables an option. Option names can be found in the"
+                + " Yices2 documentation:"
+                + " https://yices.csl.sri.com/doc/context-operations.html#preprocessing-options"
+                + " Example: \"break-symmetries=true,var-elim=false\".")
+    private String preprocessingOptions = "";
+
+    /** The options from {@link #preprocessingOptions} in their given order, checked by Yices2. */
+    private final ImmutableMap<String, Boolean> parsedPreprocessingOptions;
+
     /** Yices2 settings that are no search parameters, but have a dedicated option. */
     private static final ImmutableMap<String, String> DEDICATED_OPTIONS =
         ImmutableMap.of(
@@ -149,6 +169,24 @@ public final class Yices2SolverContext extends AbstractSolverContext {
                 .formatted(mode));
       }
       parsedSearchParameters = parseSearchParameters(searchParameters);
+      parsedPreprocessingOptions = parsePreprocessingOptions(preprocessingOptions);
+      checkPreprocessingOptions();
+    }
+
+    /** Splits "name=value" pairs separated by ',' into a map that keeps their order. */
+    private static ImmutableMap<String, String> splitOptions(String pOptions)
+        throws InvalidConfigurationException {
+      MapSplitter optionSplitter =
+          Splitter.on(',')
+              .trimResults()
+              .omitEmptyStrings()
+              .withKeyValueSeparator(Splitter.on('=').limit(2).trimResults());
+      try {
+        return ImmutableMap.copyOf(optionSplitter.split(pOptions));
+      } catch (IllegalArgumentException e) {
+        throw new InvalidConfigurationException(
+            "Invalid Yices2 option in \"" + pOptions + "\": " + e.getMessage(), e);
+      }
     }
 
     /**
@@ -157,18 +195,7 @@ public final class Yices2SolverContext extends AbstractSolverContext {
      */
     private static ImmutableMap<String, String> parseSearchParameters(String pSearchParameters)
         throws InvalidConfigurationException {
-      MapSplitter optionSplitter =
-          Splitter.on(',')
-              .trimResults()
-              .omitEmptyStrings()
-              .withKeyValueSeparator(Splitter.on('=').limit(2).trimResults());
-      ImmutableMap<String, String> parameters;
-      try {
-        parameters = ImmutableMap.copyOf(optionSplitter.split(pSearchParameters));
-      } catch (IllegalArgumentException e) {
-        throw new InvalidConfigurationException(
-            "Invalid Yices2 option in \"" + pSearchParameters + "\": " + e.getMessage(), e);
-      }
+      ImmutableMap<String, String> parameters = splitOptions(pSearchParameters);
       try (Parameters record = new Parameters()) {
         for (Map.Entry<String, String> parameter : parameters.entrySet()) {
           try {
@@ -186,6 +213,76 @@ public final class Yices2SolverContext extends AbstractSolverContext {
         }
       }
       return parameters;
+    }
+
+    private static ImmutableMap<String, Boolean> parsePreprocessingOptions(
+        String pPreprocessingOptions) throws InvalidConfigurationException {
+      ImmutableMap.Builder<String, Boolean> options = ImmutableMap.builder();
+      for (Map.Entry<String, String> option : splitOptions(pPreprocessingOptions).entrySet()) {
+        switch (option.getValue()) {
+          case "true" -> options.put(option.getKey(), true);
+          case "false" -> options.put(option.getKey(), false);
+          default ->
+              throw new InvalidConfigurationException(
+                  ("Invalid Yices2 preprocessing option \"%s=%s\": the value must be 'true' or"
+                          + " 'false'")
+                      .formatted(option.getKey(), option.getValue()));
+        }
+      }
+      return options.buildOrThrow();
+    }
+
+    /**
+     * Sets the preprocessing options once in a temporary context, so that Yices2 rejects invalid
+     * names when the context is created, and not in a prover.
+     */
+    private void checkPreprocessingOptions() throws InvalidConfigurationException {
+      if (parsedPreprocessingOptions.isEmpty()) {
+        return;
+      }
+      try (Context context = newContextWithDefaultPreprocessing()) {
+        for (Map.Entry<String, Boolean> option : parsedPreprocessingOptions.entrySet()) {
+          try {
+            setPreprocessingOption(context, option.getKey(), option.getValue());
+          } catch (YicesException e) {
+            throw new InvalidConfigurationException(
+                "Invalid Yices2 preprocessing option \"%s=%s\": %s"
+                    .formatted(option.getKey(), option.getValue(), e.getMessage()),
+                e);
+          }
+        }
+      }
+    }
+
+    /** Creates a context for a prover, with the preprocessing options applied. */
+    Context newContext() {
+      Context context = newContextWithDefaultPreprocessing();
+      // The options only affect assertions that come later, so we set them before any assertion
+      parsedPreprocessingOptions.forEach(
+          (option, enable) -> setPreprocessingOption(context, option, enable));
+      return context;
+    }
+
+    private Context newContextWithDefaultPreprocessing() {
+      try (var cfg = logic == null ? new Config() : new Config(logic)) {
+        if (logic == null) {
+          // Yices2 ignores the solver type if a logic is set, and picks the backend for the logic
+          cfg.set("solver-type", solverType);
+        }
+        cfg.set("mode", mode);
+        // Setting this to 'auto' allows Yices to pick between Simplex and Floyd-Warshall based on a
+        // heuristic when a difference logic is selected, and the mode is set to 'one-shot'
+        cfg.set("arith-solver", "auto");
+        return new Context(cfg);
+      }
+    }
+
+    private static void setPreprocessingOption(Context context, String option, boolean enable) {
+      if (enable) {
+        context.enableOption(option);
+      } else {
+        context.disableOption(option);
+      }
     }
 
     /** Whether Yices2 uses MCSAT for this configuration, see logic2arch in Yices2. */
