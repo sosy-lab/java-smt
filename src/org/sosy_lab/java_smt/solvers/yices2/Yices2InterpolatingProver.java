@@ -124,7 +124,8 @@ class Yices2InterpolatingProver extends Yices2AbstractProver<Integer>
       default ->
           throw new AssertionError(
               String.format(
-                  "Invalid solver status %s while interpolating. Please report this bug to the JavaSMT developers",
+                  "Invalid solver status %s while interpolating. Please report this bug to the"
+                      + " JavaSMT developers",
                   status));
     }
   }
