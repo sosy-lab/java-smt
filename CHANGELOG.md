@@ -27,6 +27,9 @@ SPDX-License-Identifier: Apache-2.0
   When using DPLL(T), non-linear terms are now rejected with an `UnsupportedOperationException` when
   they are created instead of when they are asserted, so that
   `solver.nonLinearArithmetic=APPROXIMATE_FALLBACK` can approximate them with UFs.
+- Yices2 has the new option `solver.yices2.searchParameters` to set search parameters, e.g.,
+  `branching=theory,randomness=0`. They are applied on top of the search parameters that Yices2
+  tunes for the backend and logic.
 
 ## JavaSMT 7.0.0
 
