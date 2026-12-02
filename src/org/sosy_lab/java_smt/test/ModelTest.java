@@ -2,7 +2,7 @@
 // an API wrapper for a collection of SMT solvers:
 // https://github.com/sosy-lab/java-smt
 //
-// SPDX-FileCopyrightText: 2026 Dirk Beyer <https://www.sosy-lab.org>
+// SPDX-FileCopyrightText: 2020 Dirk Beyer <https://www.sosy-lab.org>
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -1266,8 +1266,8 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     ArrayFormulaType<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>> middleType =
         FormulaType.getArrayType(IntegerType, innerType);
     ArrayFormulaType<
-        IntegerFormula,
-        ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
+            IntegerFormula,
+            ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
         type = FormulaType.getArrayType(IntegerType, middleType);
 
     IntegerFormula num1 = imgr.makeNumber(1);
@@ -1276,8 +1276,8 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     IntegerFormula num123 = imgr.makeNumber(123);
     IntegerFormula x = imgr.makeVariable("x");
     ArrayFormula<
-        IntegerFormula,
-        ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
+            IntegerFormula,
+            ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
         arr = amgr.makeArray("arr", type);
 
     BooleanFormula f =
@@ -1288,11 +1288,11 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     testModelIterator(f);
     testModelGetters(f, imgr.makeVariable("x"), BigInteger.valueOf(123), "x");
     ArrayFormulaType<
-        IntegerFormula,
-        ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
+            IntegerFormula,
+            ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
         arrType =
-        FormulaType.getArrayType(
-            IntegerType, FormulaType.getArrayType(IntegerType, ARRAY_TYPE_INT_INT));
+            FormulaType.getArrayType(
+                IntegerType, FormulaType.getArrayType(IntegerType, ARRAY_TYPE_INT_INT));
     testModelGetters(
         f,
         amgr.select(
@@ -1331,8 +1331,8 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     ArrayFormulaType<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>
         middleType = FormulaType.getArrayType(bvType, innerType);
     ArrayFormulaType<
-        BitvectorFormula,
-        ArrayFormula<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>>
+            BitvectorFormula,
+            ArrayFormula<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>>
         type = FormulaType.getArrayType(bvType, middleType);
 
     BitvectorFormula num1 = bvmgr.makeBitvector(32, 1);
@@ -1341,8 +1341,8 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     BitvectorFormula num123 = bvmgr.makeBitvector(32, 123);
     BitvectorFormula x = bvmgr.makeVariable(32, "x");
     ArrayFormula<
-        BitvectorFormula,
-        ArrayFormula<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>>
+            BitvectorFormula,
+            ArrayFormula<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>>
         arr = amgr.makeArray("arr", type);
 
     BooleanFormula f =
@@ -1353,11 +1353,11 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     testModelIterator(f);
     testModelGetters(f, bvmgr.makeVariable(32, "x"), BigInteger.valueOf(123), "x");
     ArrayFormulaType<
-        BitvectorFormula,
-        ArrayFormula<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>>
+            BitvectorFormula,
+            ArrayFormula<BitvectorFormula, ArrayFormula<BitvectorFormula, BitvectorFormula>>>
         arrType =
-        FormulaType.getArrayType(
-            bvType, FormulaType.getArrayType(bvType, ARRAY_TYPE_BV32_BV32));
+            FormulaType.getArrayType(
+                bvType, FormulaType.getArrayType(bvType, ARRAY_TYPE_BV32_BV32));
     testModelGetters(
         f,
         amgr.select(
@@ -1393,11 +1393,11 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     testModelIterator(f);
     testModelGetters(f, imgr.makeVariable("x"), BigInteger.valueOf(123), "x");
     ArrayFormulaType<
-        IntegerFormula,
-        ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
+            IntegerFormula,
+            ArrayFormula<IntegerFormula, ArrayFormula<IntegerFormula, IntegerFormula>>>
         arrType =
-        FormulaType.getArrayType(
-            IntegerType, FormulaType.getArrayType(IntegerType, ARRAY_TYPE_INT_INT));
+            FormulaType.getArrayType(
+                IntegerType, FormulaType.getArrayType(IntegerType, ARRAY_TYPE_INT_INT));
     testModelGetters(
         f,
         amgr.select(
@@ -1947,7 +1947,7 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
                     assignment ->
                         assignment.getName().equals(varName)
                             && (ufArgs == null
-                            || assignment.getArgumentsInterpretation().equals(ufArgs)))
+                                || assignment.getArgumentsInterpretation().equals(ufArgs)))
                 .toList();
         assert_()
             .withMessage(
@@ -2049,9 +2049,9 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
       throws SolverException, InterruptedException {
     ImmutableList<ValueAssignment> assignments;
     try (BasicProverEnvironment<?> prover =
-             useOptProver
-             ? context.newOptimizationProverEnvironment(ProverOptions.GENERATE_MODELS)
-             : context.newProverEnvironment(ProverOptions.GENERATE_MODELS)) {
+        useOptProver
+            ? context.newOptimizationProverEnvironment(ProverOptions.GENERATE_MODELS)
+            : context.newProverEnvironment(ProverOptions.GENERATE_MODELS)) {
       prover.push(f);
       assertThat(prover.isUnsat()).isFalse();
       try (Model m = prover.getModel()) {
@@ -2073,14 +2073,14 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
       assertThatFormula(va.getAssignmentAsFormula())
           .isEqualTo(makeAssignment(va.getKey(), va.getValueAsFormula()));
       assertThat(
-          ImmutableList.of(
-                  Boolean.class,
-                  BigInteger.class,
-                  Rational.class,
-                  Double.class,
-                  FloatingPointNumber.class)
-              .stream()
-              .anyMatch(cls -> cls.isInstance(va.getValue())))
+              ImmutableList.of(
+                      Boolean.class,
+                      BigInteger.class,
+                      Rational.class,
+                      Double.class,
+                      FloatingPointNumber.class)
+                  .stream()
+                  .anyMatch(cls -> cls.isInstance(va.getValue())))
           .isTrue();
     }
 
@@ -2101,8 +2101,8 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
   private BooleanFormula makeAssignment(Formula pFormula1, Formula pFormula2) {
     FormulaType<?> pType = mgr.getFormulaType(pFormula1);
     assertWithMessage(
-        "Trying to equalize two formulas %s and %s of different types %s and %s",
-        pFormula1, pFormula2, pType, mgr.getFormulaType(pFormula2))
+            "Trying to equalize two formulas %s and %s of different types %s and %s",
+            pFormula1, pFormula2, pType, mgr.getFormulaType(pFormula2))
         .that(mgr.getFormulaType(pFormula1).equals(mgr.getFormulaType(pFormula2)))
         .isTrue();
     if (pType.isBooleanType()) {
@@ -2577,13 +2577,13 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
       // Check that the model contains all expected assignments, except maybe one that may be
       // covered by the default value
       assertWithMessage(
-          "Model assignments are different.\nActual model: %s\nExpected model: %s",
-          model, expected)
+              "Model assignments are different.\nActual model: %s\nExpected model: %s",
+              model, expected)
           .that(Maps.difference(model, expected).entriesDiffering())
           .isEmpty();
       assertWithMessage(
-          "Model assignments differ too much.\nActual model: %s\nExpected model: %s",
-          model, expected)
+              "Model assignments differ too much.\nActual model: %s\nExpected model: %s",
+              model, expected)
           .that(Maps.difference(model, expected).entriesOnlyOnRight().size())
           .isLessThan(2);
 
@@ -3010,33 +3010,33 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     System.out.println(assignments);
     if (imgr != null) {
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(imgr.makeVariable("x"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(imgr.makeVariable("y"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     } else {
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "x"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "y"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     }
 
@@ -3089,33 +3089,33 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     System.out.println(assignments);
     if (imgr != null) {
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(imgr.makeVariable("x"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(imgr.makeVariable("y"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     } else {
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "x"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
-          assignments.stream()
-              .anyMatch(
-                  a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "y"))
-                          && a.getValue().equals(defaultValue)))
+              assignments.stream()
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     }
 
