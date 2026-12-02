@@ -149,7 +149,16 @@ public class SolverContextFactoryTest {
   private String[] getRequiredLibcxx(String library) {
     return switch (library) {
       case "z3" -> new String[] {"GLIBC_2.34", "GLIBCXX_3.4.26", "GLIBCXX_3.4.29"};
-      case "bitwuzlaj" -> new String[] {"GLIBC_2.33", "GLIBCXX_3.4.26", "GLIBCXX_3.4.29"};
+      case "bitwuzlaj" ->
+          new String[] {
+            "GLIBC_2.32",
+            "GLIBC_2.33",
+            "GLIBC_2.38",
+            "GLIBCXX_3.4.26",
+            "GLIBCXX_3.4.29",
+            "GLIBCXX_3.4.31",
+            "GLIBCXX_3.4.32"
+          };
       case "opensmtj" -> new String[] {"GLIBC_2.33", "GLIBCXX_3.4.26", "GLIBCXX_3.4.29"};
       case "mathsat5j" -> new String[] {"GLIBC_2.33", "GLIBC_2.38"};
       case "cvc5jni" -> new String[] {"GLIBC_2.32", "GLIBCXX_3.4.29"};
