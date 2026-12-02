@@ -28,17 +28,40 @@ make sure, it is tested sufficiently.
 This is one of the most critical steps in JavaSMT development.
 
 
-### Publishing Princess and SMTInterpol
+### Publishing Princess, Ostrich, and SMTInterpol
 
 By default, Java-based solvers are copied over from Maven Central.
-Please execute the following in the root directory of the [Ivy Repository][]:
+Start with a clean and up-to-date SVN checkout of the [Ivy Repository](https://svn.sosy-lab.org/software/ivy)
+(`svn update`, and `svn status` shows no changes).
+Only Java and Ant are needed, a Docker environment is not necessary.
+Please execute the following in the root directory of the checkout.
+
+Update Princess and Ostrich together, because each Ostrich release depends on a specific Princess version:
 ```bash
 ant install -Dorganisation=io.github.uuverifiers -Dmodule=princess_2.13 -Drevision=????-??-??
+ant install -Dorganisation=io.github.uuverifiers -Dmodule=ostrich_2.13 -Drevision=?.?
 ```
+New releases of SMTInterpol are usually installed by the script `auto-update-from-maven.sh`
+in the Ivy repository. Manually, use:
 ```bash
-ant install -Dorganisation=de.uni-freiburg.informatik.ultimate -Dmodule=smtinterpol 
--Drevision=?.?-???-g???????
+ant install -Dorganisation=de.uni-freiburg.informatik.ultimate -Dmodule=smtinterpol -Drevision=?.?-???-g???????
 ```
+
+`ant install` also copies all transitive dependencies (e.g., new versions of `scala-library`),
+and it rewrites the Ivy files of dependencies that already exist in the repository.
+Revert these rewrites and add all new files, including new transitive dependencies,
+because JavaSMT resolves its dependencies only from our Ivy repository:
+```bash
+svn revert -R repository
+svn add $(svn status repository | awk '/^\?/ {print $2}')
+```
+Then add an entry with the current date and the executed `ant install` commands
+at the top of `Libraries.txt`, and commit it together with the new files:
+```bash
+svn commit Libraries.txt repository -m "publish version ????-??-?? of Princess and ?.? of Ostrich"
+```
+Finally, update the revisions in `lib/ivy.xml` of JavaSMT
+(for both the Ivy release and the Maven release of JavaSMT).
 
 Potentially outdated:
 For manually uploading a Java-based solver to the [Ivy Repository][],
