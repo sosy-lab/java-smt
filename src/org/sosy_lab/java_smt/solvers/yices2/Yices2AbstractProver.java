@@ -63,6 +63,8 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
 
   protected final Deque<PersistentMap<Integer, Integer>> stack = new ArrayDeque<>();
 
+  protected final Yices2Parameters options;
+
   Yices2AbstractProver(
       Yices2FormulaCreator pCreator,
       Set<ProverOptions> pOptions,
@@ -71,7 +73,8 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       Yices2Parameters pSolverParameters) {
     super(pOptions, pBmgr, pShutdownNotifier);
     creator = pCreator;
-    curEnv = newContext(pSolverParameters);
+    options = pSolverParameters;
+    curEnv = newContext();
     stack.push(PathCopyingPersistentTreeMap.of());
   }
 
@@ -84,16 +87,7 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
     return true;
   }
 
-  Context newContext(String solverType) {
-    try (var cfg = new Config()) {
-      cfg.set("solver-type", solverType);
-      cfg.set("mode", "interactive");
-      cfg.set("model-interpolation", "true");
-      return new Context(cfg);
-    }
-  }
-
-  Context newContext(Yices2Parameters options) {
+  Context newContext() {
     try (var cfg = options.logic == null ? new Config() : new Config(options.logic)) {
       if (options.logic == null) {
         // Yices2 ignores the solver type if a logic is set, and picks the backend for the logic

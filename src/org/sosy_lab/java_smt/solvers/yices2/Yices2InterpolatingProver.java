@@ -16,6 +16,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import com.google.common.primitives.Ints;
+import com.sri.yices.Config;
 import com.sri.yices.Context;
 import com.sri.yices.InterpolationContext;
 import com.sri.yices.Status;
@@ -57,14 +58,23 @@ class Yices2InterpolatingProver extends Yices2AbstractProver<Integer>
     return addConstraint0(constraint);
   }
 
+  Context newInterpolationContext() {
+    try (var cfg = new Config()) {
+      cfg.set("solver-type", "mcsat");
+      cfg.set("mode", "interactive");
+      cfg.set("model-interpolation", "true");
+      return new Context(cfg);
+    }
+  }
+
   @Override
   public BooleanFormula getInterpolant(Collection<Integer> formulasOfA)
       throws SolverException, InterruptedException {
     var setA = ImmutableSet.copyOf(formulasOfA);
     var setB = Sets.difference(getAssertedConstraintIds(), setA);
 
-    try (var ctxA = newContext("mcsat");
-        var ctxB = newContext("dpllt")) {
+    try (var ctxA = newInterpolationContext();
+        var ctxB = newContext()) {
 
       ctxA.assertFormulas(Ints.toArray(transformedImmutableSetCopy(setA, stack.peekLast()::get)));
       ctxB.assertFormulas(Ints.toArray(transformedImmutableSetCopy(setB, stack.peekLast()::get)));
@@ -128,8 +138,8 @@ class Yices2InterpolatingProver extends Yices2AbstractProver<Integer>
             .map(partition -> partition.stream().map(stack.peekLast()::get).toList())
             .toList();
 
-    try (var ctxA = newContext("mcsat");
-        var ctxB = newContext("dpllt")) {
+    try (var ctxA = newInterpolationContext();
+        var ctxB = newContext()) {
 
       // Start by pushing A2..A(k) onto the B stack
       // B = A2
