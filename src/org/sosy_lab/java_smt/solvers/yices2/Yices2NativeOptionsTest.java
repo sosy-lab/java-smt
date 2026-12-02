@@ -8,10 +8,10 @@
 
 package org.sosy_lab.java_smt.solvers.yices2;
 
-import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
+import static org.sosy_lab.common.collect.Collections3.transformedImmutableListCopy;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -247,8 +247,7 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
       pigeons.add(pigeon);
       // Each pigeon sits in one of the holes
       formulas.add(
-          Terms.or(
-              allHoles.stream().map(hole -> Terms.eq(pigeon, hole)).collect(toImmutableList())));
+          Terms.or(transformedImmutableListCopy(allHoles, hole -> Terms.eq(pigeon, hole))));
     }
     // No two pigeons share a hole
     formulas.add(Terms.distinct(pigeons.build()));
