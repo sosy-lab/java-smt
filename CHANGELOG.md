@@ -34,7 +34,7 @@ SPDX-License-Identifier: Apache-2.0
 ### SMT Solver updates
 
 - Princess: updated to version `2026-05-20`. This Princess version is not binary compatible with
-  earlier versions: JavaSMT 7.0.0 and earlier does not work with Princess `2026-05-20`, and newer 
+  earlier versions: JavaSMT 7.0.0 and earlier do not work with Princess `2026-05-20`, and newer
   JavaSMT versions do not work with older Princess versions.
 - Ostrich: updated to version `2.1`
 
