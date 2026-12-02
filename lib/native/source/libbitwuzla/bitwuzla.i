@@ -43,6 +43,9 @@
   }
 }
 
+// Alignas is unsupported by Swig. We define it here to avoid a parser error
+#define alignas(T)
+
 namespace std {
 %ignore to_string(bitwuzla::Kind kind);
 %ignore to_string(bitwuzla::RoundingMode rm);
@@ -81,6 +84,7 @@ namespace bitwuzla {
 
 /** Exception */
 %ignore Exception;
+%ignore Unsupported;
 
 /** Options */
 %ignore Options::operator= (const Options &options);
