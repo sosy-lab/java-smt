@@ -1942,10 +1942,11 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
 
         List<ValueAssignment> relevantAssignments =
             prover.getModelAssignments().stream()
-                .filter(assignment ->
-                    assignment.getName().equals(varName)
-                        && (ufArgs == null
-                            || assignment.getArgumentsInterpretation().equals(ufArgs)))
+                .filter(
+                    assignment ->
+                        assignment.getName().equals(varName)
+                            && (ufArgs == null
+                                || assignment.getArgumentsInterpretation().equals(ufArgs)))
                 .toList();
         assert_()
             .withMessage(
@@ -3009,28 +3010,32 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     if (imgr != null) {
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(imgr.makeVariable("x"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(imgr.makeVariable("y"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     } else {
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "x"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "y"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     }
 
@@ -3084,28 +3089,32 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
     if (imgr != null) {
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(imgr.makeVariable("x"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(imgr.makeVariable("y"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(imgr.makeVariable("y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     } else {
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "x"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "x"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
       assertThat(
               assignments.stream()
-                  .anyMatch(a ->
-                      a.getKey().equals(bvmgr.makeVariable(8, "y"))
-                          && a.getValue().equals(defaultValue)))
+                  .anyMatch(
+                      a ->
+                          a.getKey().equals(bvmgr.makeVariable(8, "y"))
+                              && a.getValue().equals(defaultValue)))
           .isTrue();
     }
 
