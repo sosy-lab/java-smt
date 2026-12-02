@@ -268,7 +268,10 @@ but in the normal system environment, where some testing can be applied by the d
 ### Publishing Bitwuzla
 
 We prefer to use our own Bitwuzla binaries and SWIG-based Java bindings.
-We prefer to build directly on Ubuntu 22.04, where CMake, SWIG, and Meson are sufficiently up-to-date.
+We prefer to build directly on Ubuntu 24.04, where CMake, SWIG, Meson, and the compilers are
+sufficiently up-to-date. Since version 0.10.0, Bitwuzla requires C++20 library features that are
+missing in the MinGW (GCC 10) of Ubuntu 22.04, so the Windows library cannot be built there.
+As a consequence, the Linux libraries require at least `GLIBC_2.38` and `GLIBCXX_3.4.32`.
 For simple usage, we provide a Docker definition/environment under `/docker`,
 in which the following command can be run. While it's possible to build without the container, some
 paths in the build script (`build/build-publish-solvers/solver-bitwuzla.xml`) are hardwired
@@ -318,7 +321,7 @@ Once the SWIG script has been fully fixed, we "commit" our changes, and build th
 ```bash
 ant publish-bitwuzla \
     -Dbitwuzla.path=/workspace/bitwuzla \
-    -Dbitwuzla.customRev=0.9.0
+    -Dbitwuzla.customRev=0.11.0
 ```
 
 This command will first try to build the Java code for the bindings. If there is an error, it
