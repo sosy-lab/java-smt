@@ -191,10 +191,20 @@ class PrincessFormulaCreator
    */
   private final Table<Sort, Sort, Sort> arraySortCache = HashBasedTable.create();
 
-  /** This map keeps track of the bound/free variables created when visiting quantified terms. */
+  /**
+   * Princess uses de-Bruijn indices for bound variables and does not keep their names. This map
+   * provides the name of the original bound variable for quantified formulas that were created via
+   * our API, such that we can return the original variable when visiting the quantified formula.
+   */
   // TODO should we use a WeakHashMap?
   //  We do not cleanup in other places, too, and the number of quantified formulas is small.
-  private final Map<IFormula, String> boundVariableNames = new LinkedHashMap<>();
+  private final Map<IFormula, String> originalBoundVariableNames = new LinkedHashMap<>();
+
+  /**
+   * This map provides fresh names for the bound variables of quantified formulas that were not
+   * created via our API, e.g., parsed formulas or results of quantifier elimination.
+   */
+  private final Map<IFormula, String> freshBoundVariableNames = new LinkedHashMap<>();
 
   PrincessFormulaCreator(PrincessEnvironment pEnv) {
     super(
@@ -520,7 +530,7 @@ class PrincessFormulaCreator
 
     // Princess uses de-Bruijn indices, so we have index 0 here for the most outer quantified scope
     Sort boundSort = input.sort();
-    String boundVariableName = getFreshVariableNameForQuantifiedFormula(input);
+    String boundVariableName = getBoundVariableName(input);
 
     if (boundSort == MultipleValueBool$.MODULE$) {
       return visitQuantifierWithBooleanVariable(visitor, f, quantifier, body, boundVariableName);
@@ -620,14 +630,36 @@ class PrincessFormulaCreator
   }
 
   /**
-   * Get a fresh variable name for the given quantified formula. We compute the same variable name
-   * for the same quantified formula, such that a user gets the same substituted body when visiting
-   * a quantified formula several times. The name depends on the whole quantified formula and not
-   * only on its body, because the same body can be bound with variables of different sorts.
+   * Remember the name of the original bound variable for a quantified formula with exactly one
+   * bound variable, i.e., the outermost quantifier of the given formula.
+   *
+   * <p>Princess does not distinguish alpha-equivalent formulas, e.g., "exists x. x > 0" and "exists
+   * z. z > 0" are identical. We keep the first name, such that visiting a quantified formula always
+   * returns the same bound variable. This is sound, as the original bound variable can not occur as
+   * free variable in the quantified formula.
    */
-  private String getFreshVariableNameForQuantifiedFormula(IQuantified quantified) {
-    return boundVariableNames.computeIfAbsent(
-        quantified, k -> "__JAVASMT__BOUND_VARIABLE_" + boundVariableNames.size());
+  // TODO: https://github.com/sosy-lab/java-smt/issues/760
+  //  As we return the original bound variable when visiting a quantified formula, a substitution
+  //  of this variable via FormulaManager#substitute also replaces its bound occurrences.
+  void registerBoundVariableName(IFormula quantified, String originalName) {
+    originalBoundVariableNames.putIfAbsent(quantified, originalName);
+  }
+
+  /**
+   * Get the name of the bound variable for the given quantified formula. This is the name of the
+   * original bound variable, if the formula was created via our API, and a fresh name otherwise. We
+   * compute the same variable name for the same quantified formula, such that a user gets the same
+   * substituted body when visiting a quantified formula several times. A fresh name depends on the
+   * whole quantified formula and not only on its body, because the same body can be bound with
+   * variables of different sorts.
+   */
+  private String getBoundVariableName(IQuantified quantified) {
+    String originalName = originalBoundVariableNames.get(quantified);
+    if (originalName != null) {
+      return originalName;
+    }
+    return freshBoundVariableNames.computeIfAbsent(
+        quantified, k -> "__JAVASMT__BOUND_VARIABLE_" + freshBoundVariableNames.size());
   }
 
   private boolean isBitvectorOperationWithAdditionalArgument(FunctionDeclarationKind kind) {
