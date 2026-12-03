@@ -24,11 +24,16 @@ import org.sosy_lab.common.ShutdownNotifier;
 import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.ConfigurationBuilder;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
+import org.sosy_lab.java_smt.api.BitvectorFormula;
+import org.sosy_lab.java_smt.api.BitvectorFormulaManager;
 import org.sosy_lab.java_smt.api.BooleanFormula;
 import org.sosy_lab.java_smt.api.BooleanFormulaManager;
 import org.sosy_lab.java_smt.api.FormulaManager;
+import org.sosy_lab.java_smt.api.FormulaType;
+import org.sosy_lab.java_smt.api.FunctionDeclaration;
 import org.sosy_lab.java_smt.api.ProverEnvironment;
 import org.sosy_lab.java_smt.api.SolverException;
+import org.sosy_lab.java_smt.api.UFManager;
 import org.sosy_lab.java_smt.solvers.boolector.BoolectorSolverContext.SatSolver;
 
 public class BoolectorNativeApiTest {
@@ -145,8 +150,10 @@ public class BoolectorNativeApiTest {
       for (String name : ImmutableList.of("a", "a", "b", "abc", "ABC")) {
         BooleanFormula f = bfmgr.makeVariable(name);
         String s = mgr.dumpFormula(f).toString();
-        assertThat(s).contains("(declare-fun %s () (_ BitVec 1))".formatted(name));
-        // assertThat(s).contains("(assert %s)".formatted(name)); // assertion not available
+        assertThat(s)
+            .isEqualTo(
+                "(declare-fun %s () (_ BitVec 1))\n(assert (distinct %s #b0))\n"
+                    .formatted(name, name));
       }
     }
   }
@@ -169,14 +176,90 @@ public class BoolectorNativeApiTest {
         for (String name : ImmutableList.of("a", "a", "b", "abc", "ABC")) {
           BooleanFormula f = bfmgr.makeVariable(name);
           String s = mgr.dumpFormula(f).toString();
-          // TODO why is there a prefix "BTOR_2@"?
-          // Possible reason: we are on the second level of the solver stack.
-          // - first level comes from the constructor of ReusableStackTheoremProver.
-          // - second level comes from the PUSH above.
-          // We do actually not want to have such names in the dump.
-          assertThat(s).contains("(declare-fun BTOR_2@%s () (_ BitVec 1))".formatted(name));
-          // assertThat(s).contains("(assert ");
+          // TODO The dump should not contain the prefix "BTOR_2@" in symbol names.
+          // Boolector internally uses the symbol "BTOR_2@<name>" after two push operations
+          // (one from the constructor of ReusableStackTheoremProver, one from the PUSH above).
+          // See BoolectorFormulaManager.dumpFormulaImpl for details.
+          assertThat(s)
+              .isEqualTo(
+                  "(declare-fun BTOR_2@%s () (_ BitVec 1))\n(assert (distinct BTOR_2@%s #b0))\n"
+                      .formatted(name, name));
         }
+      }
+    }
+  }
+
+  // Boolector adds trailing whitespace before line breaks in the dump. A text block would need
+  // '\s' to keep it, as javac strips trailing whitespace in text blocks, but Error Prone reports
+  // '\s' as MisleadingEscapedSpace if the source has CRLF line endings, e.g., in a checkout on
+  // Windows. Thus, we use string concatenation instead of the suggested text block.
+  @SuppressWarnings("StringConcatToTextBlock")
+  @Test
+  public void dumpFormulaTest() throws InvalidConfigurationException {
+    ConfigurationBuilder config = Configuration.builder();
+    try (BoolectorSolverContext context =
+        BoolectorSolverContext.create(
+            config.build(),
+            ShutdownNotifier.createDummy(),
+            null,
+            1,
+            NativeLibraries::loadLibrary)) {
+      FormulaManager mgr = context.getFormulaManager();
+      BooleanFormulaManager bfmgr = mgr.getBooleanFormulaManager();
+      BooleanFormula fa = bfmgr.makeVariable("a");
+      BooleanFormula fb = bfmgr.makeVariable("b");
+      BooleanFormula fc = bfmgr.makeVariable("c");
+      BooleanFormula f = bfmgr.or(fa, bfmgr.and(fb, fc));
+      String s = mgr.dumpFormula(f).toString();
+      // TODO Boolector has no Boolean sort and dumps Boolean operators as bit-vector operators.
+      assertThat(s)
+          .isEqualTo(
+              "(declare-fun a () (_ BitVec 1))\n"
+                  + "(declare-fun b () (_ BitVec 1))\n"
+                  + "(declare-fun c () (_ BitVec 1))\n"
+                  + "(assert (distinct \n"
+                  + " (bvnot \n"
+                  + "  (bvand \n"
+                  + "   (bvnot a) \n"
+                  + "   (bvnot \n"
+                  + "    (bvand b c)))) #b0))\n");
+    }
+  }
+
+  // Trailing whitespace in the dump, see dumpFormulaTest.
+  @SuppressWarnings("StringConcatToTextBlock")
+  @Test
+  public void dumpFormulaWithUfAndQuotedSymbolOnStackTest()
+      throws InvalidConfigurationException, InterruptedException {
+    ConfigurationBuilder config = Configuration.builder();
+    try (BoolectorSolverContext context =
+        BoolectorSolverContext.create(
+            config.build(),
+            ShutdownNotifier.createDummy(),
+            null,
+            1,
+            NativeLibraries::loadLibrary)) {
+      FormulaManager mgr = context.getFormulaManager();
+      BitvectorFormulaManager bvmgr = mgr.getBitvectorFormulaManager();
+      UFManager ufmgr = mgr.getUFManager();
+      try (ProverEnvironment prover = context.newProverEnvironment()) {
+        prover.push();
+        BitvectorFormula x = bvmgr.makeVariable(8, "main x");
+        FunctionDeclaration<BitvectorFormula> f =
+            ufmgr.declareUF(
+                "f",
+                FormulaType.getBitvectorTypeWithSize(8),
+                FormulaType.getBitvectorTypeWithSize(8));
+        String s = mgr.dumpFormula(bvmgr.equal(ufmgr.callUF(f, x), x)).toString();
+        // TODO The dump should not contain the prefix "BTOR_2@" in symbol names,
+        // see dumpVariableWithAssertionsOnStackTest.
+        assertThat(s)
+            .isEqualTo(
+                "(declare-fun |BTOR_2@main x| () (_ BitVec 8))\n"
+                    + "(declare-fun BTOR_2@f ((_ BitVec 8)) (_ BitVec 8))\n"
+                    + "(assert \n"
+                    + " (= |BTOR_2@main x| \n"
+                    + "  (BTOR_2@f |BTOR_2@main x|)))\n");
       }
     }
   }
@@ -335,11 +418,17 @@ public class BoolectorNativeApiTest {
     String[] arrayValues = arrayHelperArray[1];
     Arrays.sort(arrayValues);
 
-    // TODO: Is it better to convert arrays into lists and check via containsExactlyElementsIn() or
-    // sort them and compare?
-    assertThat(arrayValueIndices).isEqualTo(arrayIndices);
-    assertThat(arrayValueValues).isEqualTo(arrayValues);
-    assertThat(arrayValueIndices).asList().containsExactly("00000010", "00000101");
+    assertThat(arrayIndices).asList().containsExactly("00000010", "00000101");
+    assertThat(arrayValues).asList().containsExactly("00000000", "01111011");
+    // Boolector 3.2.4 returns a constant array (default value 0) with stores as value of an array:
+    //   (store (store ((as const (Array (_ BitVec 8) (_ BitVec 8))) #b00000000)
+    //     #b00000101 #b01111011) #b00000010 #b00000000)
+    // In an array assignment, Boolector uses the index "*" for the default value of a constant
+    // array, i.e., for the value of all indices that are not listed separately.
+    // Thus, the assignment of this value is {5 -> 123, * -> 0}. There is no entry for index 2,
+    // as its value equals the default value.
+    // Note that indices and values are sorted separately, i.e., we do not check the pairs.
+    assertThat(arrayValueIndices).asList().containsExactly("*", "00000101");
     assertThat(arrayValueValues).asList().containsExactly("00000000", "01111011");
   }
 
