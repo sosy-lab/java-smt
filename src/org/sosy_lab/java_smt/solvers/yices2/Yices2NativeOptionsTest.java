@@ -13,12 +13,14 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.sri.yices.Model;
 import com.sri.yices.Status;
 import com.sri.yices.Yices;
 import com.sri.yices.YicesException;
 import java.math.BigInteger;
+import java.util.Map;
 import java.util.Random;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
@@ -174,6 +176,40 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
             });
     thread.setDaemon(true);
     thread.start();
+  }
+
+  /**
+   * Checks a disjunction of free variables with each kind of SAT check (without and with unsat
+   * cores, and with assumptions) and returns for each check whether the model sets all variables to
+   * true. The branching heuristic decides these values.
+   */
+  private ImmutableList<Boolean> allVariablesTrueInModels()
+      throws SolverException, InterruptedException {
+    ImmutableList.Builder<BooleanFormula> builder = ImmutableList.builder();
+    for (int i = 0; i < 8; i++) {
+      builder.add(bmgr.makeVariable("v" + i));
+    }
+    ImmutableList<BooleanFormula> variables = builder.build();
+    ImmutableList.Builder<Boolean> result = ImmutableList.builder();
+    for (ProverOptions option :
+        ImmutableList.of(
+            ProverOptions.GENERATE_MODELS,
+            ProverOptions.GENERATE_UNSAT_CORE,
+            ProverOptions.GENERATE_UNSAT_CORE_OVER_ASSUMPTIONS)) {
+      try (ProverEnvironment prover =
+          context.newProverEnvironment(ProverOptions.GENERATE_MODELS, option)) {
+        prover.addConstraint(bmgr.or(variables));
+        if (option == ProverOptions.GENERATE_UNSAT_CORE_OVER_ASSUMPTIONS) {
+          assertThat(prover.unsatCoreOverAssumptions(ImmutableList.of())).isEmpty();
+        } else {
+          assertThat(prover.isUnsat()).isFalse();
+        }
+        try (var model = prover.getModel()) {
+          result.add(variables.stream().allMatch(v -> Boolean.TRUE.equals(model.evaluate(v))));
+        }
+      }
+    }
+    return result.build();
   }
 
   private void assertNonLinearArithmeticIsSupported(String message)
@@ -377,6 +413,63 @@ public class Yices2NativeOptionsTest extends SolverBasedTest0 {
             .that(supportsPush())
             .isEqualTo(expectPushSupport(mode));
       }
+    }
+  }
+
+  @Test
+  public void searchParametersAreUsedForAllChecksTest()
+      throws InvalidConfigurationException, SolverException, InterruptedException {
+    // The default branching of DPLL(T) sets some of the variables to false
+    setAdditionalConfigOptionForSolver("solver.yices2.solverType", "dpllt");
+    assertThat(allVariablesTrueInModels()).containsExactly(false, false, false);
+
+    setAdditionalConfigOptionForSolver("solver.yices2.searchParameters", "branching=positive");
+    assertThat(allVariablesTrueInModels()).containsExactly(true, true, true);
+
+    // MCSAT accepts the parameters, too
+    setAdditionalConfigOptionForSolver("solver.yices2.solverType", "mcsat");
+    assertNonLinearArithmeticIsSupported("solver type mcsat with search parameters");
+  }
+
+  @Test
+  public void searchParametersRejectInvalidParametersTest() {
+    for (String searchParameters :
+        ImmutableList.of(
+            "unknown-parameter=1",
+            "branching=sideways",
+            "randomness",
+            "randomness=0,randomness=1")) {
+      InvalidConfigurationException e =
+          assertThrows(
+              InvalidConfigurationException.class,
+              () ->
+                  setAdditionalConfigOptionForSolver(
+                      "solver.yices2.searchParameters", searchParameters));
+      assertWithMessage("error message for %s", searchParameters)
+          .that(e)
+          .hasMessageThat()
+          .startsWith("Invalid Yices2");
+    }
+  }
+
+  @Test
+  public void searchParametersRejectDedicatedOptionsTest() {
+    ImmutableMap<String, String> dedicatedOptions =
+        ImmutableMap.of(
+            "logic=QF_BV", "solver.yices2.logic",
+            "mode=interactive", "solver.yices2.mode",
+            "solver-type=dpllt", "solver.yices2.solverType");
+    for (Map.Entry<String, String> entry : dedicatedOptions.entrySet()) {
+      InvalidConfigurationException e =
+          assertThrows(
+              InvalidConfigurationException.class,
+              () ->
+                  setAdditionalConfigOptionForSolver(
+                      "solver.yices2.searchParameters", entry.getKey()));
+      assertWithMessage("error message for %s", entry.getKey())
+          .that(e)
+          .hasMessageThat()
+          .endsWith("Use the option " + entry.getValue() + " instead.");
     }
   }
 }
