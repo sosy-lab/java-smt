@@ -10,8 +10,8 @@ package org.sosy_lab.java_smt.solvers.yices2;
 
 import com.google.common.base.Preconditions;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import com.sri.yices.Config;
 import com.sri.yices.Context;
+import com.sri.yices.Parameters;
 import com.sri.yices.Status;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.sosy_lab.common.ShutdownNotifier;
 import org.sosy_lab.common.UniqueIdGenerator;
 import org.sosy_lab.common.collect.PathCopyingPersistentTreeMap;
@@ -55,6 +56,9 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
   protected final Yices2FormulaCreator creator;
   protected final Context curEnv;
 
+  // Search parameters for all SAT checks in curEnv, or null to use the defaults of Yices for curEnv
+  private final @Nullable Parameters searchParameters;
+
   // Yices does not allow to PUSH when the stack is UNSAT.
   // Therefore, we need to keep track of all added constraints beyond that stack-level.
   private int stackSizeToUnsat = Integer.MAX_VALUE;
@@ -74,6 +78,7 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
     super(pOptions, pBmgr, pShutdownNotifier);
     creator = pCreator;
     options = pSolverParameters;
+    searchParameters = newSearchParameters(pSolverParameters);
     curEnv = newContext();
     stack.push(PathCopyingPersistentTreeMap.of());
   }
@@ -87,18 +92,19 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
     return true;
   }
 
-  Context newContext() {
-    try (var cfg = options.logic == null ? new Config() : new Config(options.logic)) {
-      if (options.logic == null) {
-        // Yices2 ignores the solver type if a logic is set, and picks the backend for the logic
-        cfg.set("solver-type", options.solverType);
-      }
-      cfg.set("mode", options.mode);
-      // Setting this to 'auto' allows Yices to pick between Simplex and Floyd-Warshall based on a
-      // heuristic when a difference logic is selected, and the mode is set to 'one-shot'
-      cfg.set("arith-solver", "auto");
-      return new Context(cfg);
+  private @Nullable Parameters newSearchParameters(Yices2Parameters options) {
+    if (options.parsedSearchParameters.isEmpty()) {
+      return null;
     }
+    Parameters params = new Parameters();
+    // Yices uses these defaults for a SAT check without parameters
+    params.defaultsForContext(curEnv);
+    options.parsedSearchParameters.forEach(params::setParam);
+    return params;
+  }
+
+  Context newContext() {
+    return options.newContext();
   }
 
   @SuppressWarnings("try")
@@ -166,12 +172,14 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       // calculate an unsat core
       unsat =
           !satCheckWithShutdownNotifier(
-              () -> curEnv.checkWithAssumptions(null, getAllConstraints()),
+              () -> curEnv.checkWithAssumptions(searchParameters, getAllConstraints()),
               curEnv,
               shutdownNotifier);
 
     } else {
-      unsat = !satCheckWithShutdownNotifier(curEnv::check, curEnv, shutdownNotifier);
+      unsat =
+          !satCheckWithShutdownNotifier(
+              () -> curEnv.check(searchParameters), curEnv, shutdownNotifier);
 
       if (unsat && stackSizeToUnsat == Integer.MAX_VALUE) {
         stackSizeToUnsat = size();
@@ -200,7 +208,7 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
 
     final boolean isUnsat =
         !satCheckWithShutdownNotifier(
-            () -> curEnv.checkWithAssumptions(null, uncapsulate(pAssumptions)),
+            () -> curEnv.checkWithAssumptions(searchParameters, uncapsulate(pAssumptions)),
             curEnv,
             shutdownNotifier);
     if (!isUnsat) {
@@ -223,7 +231,7 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       // the SAT check now needs to be repeated to get a model
       curEnv.push();
       curEnv.assertFormulas(getAllConstraints());
-      curEnv.check();
+      curEnv.check(searchParameters);
       var model = curEnv.getModel();
       curEnv.pop();
       return new Yices2Model(model, this, creator);
@@ -267,6 +275,9 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
   public void close() {
     if (!closed) {
       curEnv.close();
+      if (searchParameters != null) {
+        searchParameters.close();
+      }
       stackSizeToUnsat = Integer.MAX_VALUE;
     }
     super.close();
