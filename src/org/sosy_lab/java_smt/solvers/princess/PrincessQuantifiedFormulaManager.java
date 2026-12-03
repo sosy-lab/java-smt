@@ -53,8 +53,7 @@ class PrincessQuantifiedFormulaManager
     //     and (forall b. F) == F[b/true] & F[b/false]. This doubles the formula for each variable.
     if (vars.stream().anyMatch(IFormula.class::isInstance)) {
       throw new UnsupportedOperationException(
-          "Princess does not support quantification over Boolean variables, as they are nullary"
-              + " predicates in Princess and its quantifiers only bind terms.");
+          "Princess does not support quantification over Boolean variables currently");
     }
     return IExpression.quanConsts(pq, asScala(toConstantTerms(vars)), (IFormula) body);
   }
