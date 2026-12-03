@@ -15,6 +15,7 @@ import static org.sosy_lab.java_smt.api.FormulaType.StringType;
 
 import com.google.common.collect.ImmutableList;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,7 @@ import org.sosy_lab.java_smt.api.SolverException;
 import org.sosy_lab.java_smt.api.StringFormula;
 import org.sosy_lab.java_smt.api.Tactic;
 import org.sosy_lab.java_smt.api.visitors.DefaultFormulaVisitor;
+import org.sosy_lab.java_smt.api.visitors.TraversalProcess;
 
 @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "test code")
 public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
@@ -824,11 +826,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionForallArray() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUpLIA();
     BooleanFormula forall = qmgr.forall(ImmutableList.of(x), a_at_x_eq_0);
 
@@ -841,11 +838,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionForallBoolean() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     BooleanFormula x1 = bmgr.makeVariable("x1");
     BooleanFormula y1 = bmgr.makeVariable("y1");
@@ -862,11 +854,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
   @Test
   public void testIntrospectionForallInteger() {
     requireIntegers();
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     IntegerFormula x1 = imgr.makeVariable("x1");
     IntegerFormula y1 = imgr.makeVariable("y1");
@@ -882,11 +869,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionExistsArray() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUpLIA();
     BooleanFormula exists = qmgr.exists(ImmutableList.of(x), a_at_x_eq_0);
 
@@ -899,11 +881,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionExistsBoolean() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     BooleanFormula x1 = bmgr.makeVariable("x1");
     BooleanFormula y1 = bmgr.makeVariable("y1");
@@ -920,11 +897,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
   @Test
   public void testIntrospectionExistsInteger() {
     requireIntegers();
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     IntegerFormula x1 = imgr.makeVariable("x1");
     IntegerFormula y1 = imgr.makeVariable("y1");
@@ -936,6 +908,69 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
     assertThat(v.foundBoundVariables).containsExactly(x1);
     assertThat(mgr.extractVariables(v.foundBody))
         .containsExactlyEntriesIn(Map.of("x1", x1, "y1", y1));
+  }
+
+  @Test
+  public void testIntrospectionMultipleBooleanVariables() {
+    BooleanFormula b1 = bmgr.makeVariable("b1");
+    BooleanFormula b2 = bmgr.makeVariable("b2");
+    BooleanFormula b3 = bmgr.makeVariable("b3");
+    BooleanFormula body = bmgr.or(bmgr.xor(b1, b2), b3);
+
+    assertThat(collectBoundVariables(qmgr.exists(ImmutableList.of(b1, b2), body)))
+        .containsExactly(b1, b2);
+    assertThat(collectBoundVariables(qmgr.forall(ImmutableList.of(b2, b1), body)))
+        .containsExactly(b1, b2);
+    assertThat(collectBoundVariables(qmgr.exists(b1, qmgr.forall(b2, body))))
+        .containsExactly(b1, b2);
+
+    // b1 is bound twice and b3 is bound and free
+    assertThat(
+            collectBoundVariables(
+                bmgr.and(
+                    b3, qmgr.exists(b1, bmgr.and(b1, qmgr.forall(b1, qmgr.exists(b3, body)))))))
+        .containsExactly(b1, b1, b3);
+  }
+
+  @Test
+  public void testIntrospectionMixedVariables() {
+    requireIntegers();
+    BooleanFormula b1 = bmgr.makeVariable("b1");
+    BooleanFormula b2 = bmgr.makeVariable("b2");
+    IntegerFormula xx = imgr.makeVariable("x");
+    IntegerFormula yy = imgr.makeVariable("y");
+    BooleanFormula body = bmgr.or(bmgr.xor(b1, b2), imgr.lessThan(xx, yy));
+
+    assertThat(collectBoundVariables(qmgr.exists(ImmutableList.of(xx, b1), body)))
+        .containsExactly(xx, b1);
+    assertThat(collectBoundVariables(qmgr.forall(ImmutableList.of(b1, xx), body)))
+        .containsExactly(xx, b1);
+    assertThat(collectBoundVariables(qmgr.exists(ImmutableList.of(b1, xx, b2, yy), body)))
+        .containsExactly(xx, yy, b1, b2);
+  }
+
+  /** Collect the bound variables of all quantifiers in the given formula. */
+  private List<Formula> collectBoundVariables(BooleanFormula pFormula) {
+    List<Formula> boundVariables = new ArrayList<>();
+    mgr.visitRecursively(
+        pFormula,
+        new DefaultFormulaVisitor<>() {
+          @Override
+          protected TraversalProcess visitDefault(Formula pF) {
+            return TraversalProcess.CONTINUE;
+          }
+
+          @Override
+          public TraversalProcess visitQuantifier(
+              BooleanFormula pF,
+              Quantifier pQuantifier,
+              List<Formula> pBoundVariables,
+              BooleanFormula pBody) {
+            boundVariables.addAll(pBoundVariables);
+            return TraversalProcess.CONTINUE;
+          }
+        });
+    return boundVariables;
   }
 
   @Test
