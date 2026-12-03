@@ -75,7 +75,7 @@ SPDX-License-Identifier: Apache-2.0
     <!-- versions of dependencies -->
     <javasmt.version>6.0.0</javasmt.version>
     <bitwuzla.version>0.8.2-339-g550ed911</bitwuzla.version>
-    <boolector.version>3.2.2-g1a89c229</boolector.version>
+    <boolector.version>3.2.4-g393cdfba</boolector.version>
     <cvc4.version>1.8-prerelease-2020-06-24-g7825d8f28</cvc4.version>
     <cvc5.version>2026-02-26-d22638a</cvc5.version>
     <mathsat.version>5.6.15</mathsat.version>

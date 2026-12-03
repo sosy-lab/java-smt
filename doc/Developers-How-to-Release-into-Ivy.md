@@ -279,7 +279,7 @@ CC=gcc-7 ant publish-boolector -Dboolector.path=$BTOR_DIR -Dboolector.customRev=
 ```
 Example:
 ```bash
-ant publish-boolector -Dboolector.path=../boolector -Dboolector.customRev=3.2.2
+ant publish-boolector -Dboolector.path=../boolector -Dboolector.customRev=3.2.4
 ```
 Our build script will automatically append the git revision of Boolector, if available.
 
