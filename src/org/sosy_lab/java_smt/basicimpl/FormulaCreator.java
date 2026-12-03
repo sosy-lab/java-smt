@@ -359,11 +359,30 @@ public abstract class FormulaCreator<TFormulaInfo, TType, TEnv, TFuncDecl> {
 
   public <T extends Formula> T transformRecursively(
       FormulaVisitor<? extends Formula> pFormulaVisitor, T pF, Predicate<Object> shouldProcess) {
+    return transformRecursively(pFormulaVisitor, pF, shouldProcess, true);
+  }
+
+  /**
+   * Transform the formula recursively, but do not transform the bodies of quantified formulas. The
+   * visitor gets the original body in {@link FormulaVisitor#visitQuantifier} and is responsible for
+   * transforming it, e.g., with a transformation that depends on the bound variables.
+   */
+  <T extends Formula> T transformRecursivelyWithoutQuantifierBodies(
+      FormulaVisitor<? extends Formula> pFormulaVisitor, T pF) {
+    return transformRecursively(pFormulaVisitor, pF, t -> true, false);
+  }
+
+  private <T extends Formula> T transformRecursively(
+      FormulaVisitor<? extends Formula> pFormulaVisitor,
+      T pF,
+      Predicate<Object> shouldProcess,
+      boolean pTransformQuantifierBodies) {
 
     final Deque<Formula> toProcess = new ArrayDeque<>();
     Map<Formula, Formula> pCache = new HashMap<>();
     FormulaTransformationVisitorImpl recVisitor =
-        new FormulaTransformationVisitorImpl(pFormulaVisitor, toProcess, pCache);
+        new FormulaTransformationVisitorImpl(
+            pFormulaVisitor, toProcess, pCache, pTransformQuantifierBodies);
     toProcess.push(pF);
 
     // Process the work queue
