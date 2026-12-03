@@ -157,7 +157,7 @@ public class SolverContextFactoryTest {
             "GLIBCXX_3.4.26",
             "GLIBCXX_3.4.29",
             "GLIBCXX_3.4.31",
-            "GLIBCXX_3.4.32"
+            "GLIBCXX_3.4.32",
           };
       case "opensmtj" -> new String[] {"GLIBC_2.33", "GLIBCXX_3.4.26", "GLIBCXX_3.4.29"};
       case "mathsat5j" -> new String[] {"GLIBC_2.33", "GLIBC_2.38"};
