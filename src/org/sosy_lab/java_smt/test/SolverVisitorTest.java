@@ -953,10 +953,6 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
     // to confuse those when traversing the formulas.
 
     requireQuantifiers();
-    assume()
-        .withMessage("Princess does not allow boolean quantification currently")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
 
     BooleanFormula x = bmgr.makeVariable("x");
     BooleanFormula y = bmgr.makeVariable("y");
@@ -1018,10 +1014,6 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
     // to confuse those when traversing the formulas.
 
     requireQuantifiers();
-    assume()
-        .withMessage("Princess does not allow boolean quantification currently")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
 
     BooleanFormula x = bmgr.makeVariable("x");
     BooleanFormula y = bmgr.makeVariable("y");
@@ -1081,10 +1073,6 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
   public void testBooleanFormulaQuantifierHandling() throws Exception {
     requireQuantifiers();
     assume()
-        .withMessage("Princess does not support quantifier over boolean variables")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-    assume()
         .withMessage("Yices2 quantifier support is very limited at the moment")
         .that(solverToUse())
         .isNotEqualTo(Solvers.YICES2);
@@ -1100,10 +1088,6 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
   @Test
   public void testBooleanFormulaQuantifierRecursiveHandling() throws Exception {
     requireQuantifiers();
-    assume()
-        .withMessage("Princess does not support quantifier over boolean variables")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
     assume()
         .withMessage("Yices2 quantifier support is very limited at the moment")
         .that(solverToUse())
@@ -1373,9 +1357,10 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
   @Test
   public void testTransformationInsideQuantifiers() {
     requireQuantifiers();
-    // TODO Maybe rewrite using quantified integer variable to allow testing with Princess
+    // TODO: https://github.com/sosy-lab/java-smt/issues/472
     assume()
-        .withMessage("Princess does not support quantifier over boolean variables")
+        .withMessage(
+            "Visiting quantifiers over Boolean variables is not yet supported for Princess")
         .that(solverToUse())
         .isNotEqualTo(Solvers.PRINCESS);
 
