@@ -10,6 +10,7 @@ package org.sosy_lab.java_smt.test;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.TruthJUnit.assume;
+import static org.junit.Assert.assertThrows;
 import static org.sosy_lab.java_smt.api.FormulaType.getArrayType;
 
 import com.google.common.base.Strings;
@@ -61,6 +62,14 @@ import org.sosy_lab.java_smt.api.visitors.FormulaVisitor;
 import org.sosy_lab.java_smt.api.visitors.TraversalProcess;
 
 public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
+
+  /** SMT-LIB2 query with a Boolean bound variable that is used as a formula. */
+  private static final String EXISTS_BOOLEAN_QUERY =
+      "(declare-fun c () Bool)(assert (exists ((b Bool)) (or b c)))";
+
+  /** SMT-LIB2 query with a Boolean bound variable that is used as a function argument. */
+  private static final String EXISTS_BOOLEAN_AS_FUNCTION_ARGUMENT_QUERY =
+      "(declare-fun f (Bool) Int)(assert (exists ((b Bool)) (= (f b) 1)))";
 
   /** visit a formula and fail on OTHER, i.e., unexpected function declaration type. */
   public static final class FunctionDeclarationVisitorNoOther
@@ -1357,12 +1366,6 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
   @Test
   public void testTransformationInsideQuantifiers() {
     requireQuantifiers();
-    // TODO: https://github.com/sosy-lab/java-smt/issues/472
-    assume()
-        .withMessage(
-            "Visiting quantifiers over Boolean variables is not yet supported for Princess")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
 
     BooleanFormula[] usedVars =
         Stream.of("a", "b", "c", "d", "e", "f")
@@ -1391,6 +1394,152 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
             mgr.extractVariables(transformed).keySet().stream()
                 .allMatch(pS -> pS.equals(pS.toUpperCase(Locale.getDefault()))))
         .isTrue();
+  }
+
+  @Test
+  public void testVisitBooleanBoundVariable() throws SolverException, InterruptedException {
+    requireQuantifiers();
+    assumeSolvingOfQuantifiedFormulas();
+    BooleanFormula b1 = bmgr.makeVariable("b1");
+    BooleanFormula b2 = bmgr.makeVariable("b2");
+    BooleanFormula c = bmgr.makeVariable("c");
+
+    // exists b1. ((b1 | c) & !b1)  <=>  c
+    assertThatFormula(restrictBooleanBoundVariablesToFalse(qmgr.exists(b1, bmgr.or(b1, c)), 1))
+        .isEquivalentTo(c);
+
+    // exists b1. (exists b2. (((b1 xor b2) | c) & !b2) & !b1)  <=>  c
+    assertThatFormula(
+            restrictBooleanBoundVariablesToFalse(
+                qmgr.exists(b1, qmgr.exists(b2, bmgr.or(bmgr.xor(b1, b2), c))), 2))
+        .isEquivalentTo(c);
+
+    // forall b1. ((b1 | c) & !b1)  <=>  false
+    assertThatFormula(restrictBooleanBoundVariablesToFalse(qmgr.forall(b1, bmgr.or(b1, c)), 1))
+        .isUnsatisfiable();
+  }
+
+  @Test
+  public void testVisitMixedBoundVariables() throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireIntegers();
+    assumeSolvingOfQuantifiedFormulas();
+    BooleanFormula b = bmgr.makeVariable("b");
+    IntegerFormula x = imgr.makeVariable("x");
+    IntegerFormula y = imgr.makeVariable("y");
+    IntegerFormula zero = imgr.makeNumber(0);
+    BooleanFormula body = bmgr.and(bmgr.or(b, imgr.greaterThan(x, y)), imgr.equal(x, zero));
+
+    for (List<Formula> vars :
+        ImmutableList.of(ImmutableList.<Formula>of(b, x), ImmutableList.<Formula>of(x, b))) {
+      // exists b, x. ((b | x > y) & x = 0 & !b)  <=>  y < 0
+      assertThatFormula(restrictBooleanBoundVariablesToFalse(qmgr.exists(vars, body), 1))
+          .isEquivalentTo(imgr.lessThan(y, zero));
+    }
+  }
+
+  @Test
+  public void testVisitBooleanBoundVariableAsFunctionArgument()
+      throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireIntegers();
+    assumeSolvingOfQuantifiedFormulas();
+    BooleanFormula b = bmgr.makeVariable("b");
+    IntegerFormula one = imgr.makeNumber(1);
+    FunctionDeclaration<IntegerFormula> f =
+        fmgr.declareUF("f", FormulaType.IntegerType, FormulaType.BooleanType);
+
+    // exists b. (f(b) = 1 & !b)  <=>  f(false) = 1
+    assertThatFormula(
+            restrictBooleanBoundVariablesToFalse(
+                qmgr.exists(b, imgr.equal(fmgr.callUF(f, b), one)), 1))
+        .isEquivalentTo(imgr.equal(fmgr.callUF(f, bmgr.makeFalse()), one));
+  }
+
+  @Test
+  public void testVisitParsedBooleanBoundVariable() throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireParser();
+    assumeSolvingOfQuantifiedFormulas();
+    BooleanFormula c = bmgr.makeVariable("c");
+    BooleanFormula parsed = mgr.parse(EXISTS_BOOLEAN_QUERY);
+
+    // exists b. ((b | c) & !b)  <=>  c
+    assertThatFormula(restrictBooleanBoundVariablesToFalse(parsed, 1)).isEquivalentTo(c);
+  }
+
+  @Test
+  public void testVisitParsedBooleanBoundVariableAsFunctionArgument() {
+    requireQuantifiers();
+    requireParser();
+    // TODO: https://github.com/sosy-lab/java-smt/issues/472
+    //  Princess' parser passes the Boolean bound variable directly as function argument,
+    //  which we can not visit. Other solvers do not have this problem.
+    assume().that(solverToUse()).isEqualTo(Solvers.PRINCESS);
+    BooleanFormula parsed = mgr.parse(EXISTS_BOOLEAN_AS_FUNCTION_ARGUMENT_QUERY);
+
+    assertThrows(
+        UnsupportedOperationException.class,
+        () ->
+            mgr.visit(
+                parsed,
+                new DefaultFormulaVisitor<Void>() {
+                  @Override
+                  protected Void visitDefault(Formula pF) {
+                    return null;
+                  }
+                }));
+  }
+
+  private void assumeSolvingOfQuantifiedFormulas() {
+    assume()
+        .withMessage("Yices2 quantifier support is very limited at the moment")
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.YICES2);
+  }
+
+  /**
+   * Visit the (nested) quantifiers at the top of the given formula and rebuild them, with each
+   * visited Boolean bound variable restricted to false in the body, e.g., "exists b. body" becomes
+   * "exists b. (body & !b)". This requires that the visited bound variables are usable as Boolean
+   * formulas and are the variables used in the visited body.
+   */
+  private BooleanFormula restrictBooleanBoundVariablesToFalse(
+      BooleanFormula pQuantified, int pExpectedBooleanBoundVariables) {
+    List<Formula> booleanBoundVariables = new ArrayList<>();
+    BooleanFormula result =
+        restrictBooleanBoundVariablesToFalse0(pQuantified, booleanBoundVariables);
+    assertThat(booleanBoundVariables).hasSize(pExpectedBooleanBoundVariables);
+    return result;
+  }
+
+  private BooleanFormula restrictBooleanBoundVariablesToFalse0(
+      BooleanFormula pFormula, List<Formula> pBooleanBoundVariables) {
+    return mgr.visit(
+        pFormula,
+        new DefaultFormulaVisitor<>() {
+          @Override
+          protected BooleanFormula visitDefault(Formula pF) {
+            return (BooleanFormula) pF;
+          }
+
+          @Override
+          public BooleanFormula visitQuantifier(
+              BooleanFormula pF,
+              Quantifier pQuantifier,
+              List<Formula> pBoundVariables,
+              BooleanFormula pBody) {
+            List<BooleanFormula> conjuncts = new ArrayList<>();
+            conjuncts.add(restrictBooleanBoundVariablesToFalse0(pBody, pBooleanBoundVariables));
+            for (Formula boundVariable : pBoundVariables) {
+              if (mgr.getFormulaType(boundVariable).isBooleanType()) {
+                pBooleanBoundVariables.add(boundVariable);
+                conjuncts.add(bmgr.not((BooleanFormula) boundVariable));
+              }
+            }
+            return qmgr.mkQuantifier(pQuantifier, pBoundVariables, bmgr.and(conjuncts));
+          }
+        });
   }
 
   @Test
