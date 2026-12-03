@@ -440,6 +440,9 @@ class CVC5FormulaCreator extends FormulaCreator<Term, Sort, TermManager, Term> {
 
       } else if (f.getKind() == Kind.FORALL || f.getKind() == Kind.EXISTS) {
         // QUANTIFIER: replace bound variable with free variable for visitation
+        // TODO: https://github.com/sosy-lab/java-smt/issues/762
+        //  If the body contains a free variable with the same name as a bound variable, the free
+        //  and the bound occurrences can no longer be distinguished after this replacement.
         assert f.getNumChildren() == 2;
         Term body = f.getChild(1);
         List<Formula> freeVars = new ArrayList<>();

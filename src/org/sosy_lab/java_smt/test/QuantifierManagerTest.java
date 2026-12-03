@@ -1380,13 +1380,15 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
    */
   private void assertThatFreeVariablesAfterCaptureAvoidanceAre(
       BooleanFormula pFormula, String... pNames) {
-    // Z3 and CVC5 substitute correctly within the solver, which keeps the name of the bound
-    // variable (the solver itself does not identify bound variables by name). However, the
-    // visitors of JavaSMT for these solvers provide a bound variable as a free variable with the
-    // same name, e.g., they provide "forall b. (b | b)" for the formula "forall b'. (b' | b)".
-    // Then the free variable b can not be distinguished from the bound variable and is not found
-    // as a free variable. This is a problem of these visitors and independent of the substitution,
-    // thus we only check the result semantically for these solvers.
+    // TODO: https://github.com/sosy-lab/java-smt/issues/762
+    //  Z3 and CVC5 substitute correctly within the solver, which keeps the name of the bound
+    //  variable (the solver itself does not identify bound variables by name). However, the
+    //  visitors of JavaSMT for these solvers provide a bound variable as a free variable with the
+    //  same name, e.g., they provide "forall b. (b | b)" for the formula "forall b'. (b' | b)".
+    //  Then the free variable b can not be distinguished from the bound variable and is not found
+    //  as a free variable. This is a problem of these visitors and independent of the
+    //  substitution, thus we only check the result semantically for these solvers.
+    //  Check the free variables for all solvers once the visitors are fixed.
     if (solverToUse() != Solvers.Z3
         && solverToUse() != Solvers.Z3_WITH_INTERPOLATION
         && solverToUse() != Solvers.CVC5) {
