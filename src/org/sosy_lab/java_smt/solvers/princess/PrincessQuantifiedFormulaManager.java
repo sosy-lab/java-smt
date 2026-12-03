@@ -44,7 +44,18 @@ class PrincessQuantifiedFormulaManager
     checkArgument(body instanceof IFormula);
     ap.terfor.conjunctions.Quantifier pq = (q == Quantifier.FORALL) ? ALL$.MODULE$ : EX$.MODULE$;
 
-    // TODO: add support for boolean quantification!
+    // TODO: Add support for quantification over Boolean variables. Princess quantifiers only bind
+    //  terms, but our Boolean variables are nullary predicates (IAtom). Possible strategies:
+    //  1. Bind a fresh constant c of sort Sort.MultipleValueBool for each Boolean variable b and
+    //     replace b with (c = 0) in the body, as Princess' own SMT-LIB parser does. The visitor
+    //     then needs to map such bound variables back to Boolean variables.
+    //  2. Eliminate b by case splitting before quantifying: (exists b. F) == F[b/true] | F[b/false]
+    //     and (forall b. F) == F[b/true] & F[b/false]. This doubles the formula for each variable.
+    if (vars.stream().anyMatch(IFormula.class::isInstance)) {
+      throw new UnsupportedOperationException(
+          "Princess does not support quantification over Boolean variables, as they are nullary"
+              + " predicates in Princess and its quantifiers only bind terms.");
+    }
     return IExpression.quanConsts(pq, asScala(toConstantTerms(vars)), (IFormula) body);
   }
 
