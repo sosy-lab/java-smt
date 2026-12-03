@@ -333,6 +333,11 @@ public interface FormulaManager {
    * variable {@code b} all occurrences of {@code a} will be changed to {@code b} in the returned
    * formula.
    *
+   * <p>The substitution respects the scopes of quantifiers: Only free occurrences are replaced,
+   * i.e., a variable that is bound by a quantifier (and any term that contains it) is not replaced
+   * within the body of the quantified formula. Free variables of the inserted formulas remain free,
+   * i.e., a bound variable is renamed if it would capture a variable of an inserted formula.
+   *
    * @param f Formula to change.
    * @param fromToMapping Mapping of old and new formula parts.
    * @return Formula with parts replaced.
