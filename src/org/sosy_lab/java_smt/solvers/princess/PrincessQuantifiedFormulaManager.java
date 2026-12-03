@@ -11,15 +11,21 @@ package org.sosy_lab.java_smt.solvers.princess;
 import static com.google.common.base.Preconditions.checkArgument;
 import static scala.collection.JavaConverters.asScala;
 
+import ap.parser.IAtom;
 import ap.parser.IConstant;
 import ap.parser.IExpression;
 import ap.parser.IFormula;
+import ap.parser.PredicateSubstVisitor;
 import ap.terfor.ConstantTerm;
 import ap.terfor.conjunctions.Quantifier.ALL$;
 import ap.terfor.conjunctions.Quantifier.EX$;
+import ap.terfor.preds.Predicate;
 import ap.types.Sort;
-import com.google.common.collect.Lists;
+import ap.types.Sort.MultipleValueBool$;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.sosy_lab.java_smt.api.SolverException;
 import org.sosy_lab.java_smt.basicimpl.AbstractQuantifiedFormulaManager;
 import org.sosy_lab.java_smt.basicimpl.FormulaCreator;
@@ -44,22 +50,31 @@ class PrincessQuantifiedFormulaManager
     checkArgument(body instanceof IFormula);
     ap.terfor.conjunctions.Quantifier pq = (q == Quantifier.FORALL) ? ALL$.MODULE$ : EX$.MODULE$;
 
-    // TODO: Add support for quantification over Boolean variables. Princess quantifiers only bind
-    //  terms, but our Boolean variables are nullary predicates (IAtom). Possible strategies:
-    //  1. Bind a fresh constant c of sort Sort.MultipleValueBool for each Boolean variable b and
-    //     replace b with (c = 0) in the body, as Princess' own SMT-LIB parser does. The visitor
-    //     then needs to map such bound variables back to Boolean variables.
-    //  2. Eliminate b by case splitting before quantifying: (exists b. F) == F[b/true] | F[b/false]
-    //     and (forall b. F) == F[b/true] & F[b/false]. This doubles the formula for each variable.
-    if (vars.stream().anyMatch(IFormula.class::isInstance)) {
-      throw new UnsupportedOperationException(
-          "Princess does not support quantification over Boolean variables currently");
+    // Princess quantifiers only bind terms, but our Boolean variables are nullary predicates
+    // (IAtom). As Princess' own SMT-LIB parser does, we bind a fresh constant c of sort
+    // MultipleValueBool (0 is true, every other value is false) for each Boolean variable b
+    // and replace b with (c = 0) in the body.
+    List<ConstantTerm> boundConstants = new ArrayList<>();
+    Map<Predicate, IFormula> booleanSubstitution = new LinkedHashMap<>();
+    for (IExpression var : vars) {
+      if (var instanceof IConstant constant) {
+        boundConstants.add(constant.c());
+      } else if (var instanceof IAtom atom && atom.args().isEmpty()) {
+        ConstantTerm constant = MultipleValueBool$.MODULE$.newConstant(atom.pred().name());
+        boundConstants.add(constant);
+        booleanSubstitution.put(
+            atom.pred(), MultipleValueBool$.MODULE$.isTrue(new IConstant(constant)));
+      } else {
+        throw new IllegalArgumentException(
+            String.format("Cannot quantify over '%s', as it is not a variable.", var));
+      }
     }
-    return IExpression.quanConsts(pq, asScala(toConstantTerms(vars)), (IFormula) body);
-  }
 
-  private List<ConstantTerm> toConstantTerms(List<IExpression> lst) {
-    return Lists.transform(lst, f -> ((IConstant) f).c());
+    IFormula substitutedBody = (IFormula) body;
+    if (!booleanSubstitution.isEmpty()) {
+      substitutedBody = PredicateSubstVisitor.apply(substitutedBody, asScala(booleanSubstitution));
+    }
+    return IExpression.quanConsts(pq, asScala(boundConstants), substitutedBody);
   }
 
   @Override
