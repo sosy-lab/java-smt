@@ -441,11 +441,27 @@ class CVC5FormulaCreator extends FormulaCreator<Term, Sort, TermManager, Term> {
       } else if (f.getKind() == Kind.FORALL || f.getKind() == Kind.EXISTS) {
         // QUANTIFIER: replace bound variable with free variable for visitation
         assert f.getNumChildren() == 2;
-        Term body = f.getChild(1);
+        final Term originalBody = f.getChild(1);
+        Term body = originalBody;
         List<Formula> freeVars = new ArrayList<>();
+        Set<String> namesOfFreeVars = new HashSet<>();
         for (Term boundVar : f.getChild(0)) { // unpack grand-children of f.
-          String name = getName(boundVar);
-          Term freeVar = getFreeVariableFromCache(name, boundVar.getSort(), visitor);
+          String originalName = getName(boundVar);
+          // A bound variable is a term on its own in CVC5, the name is irrelevant. Thus, the body
+          // can contain a free variable with the name (and sort) of the bound variable. We must
+          // not replace the bound variable with this free variable, but need a variable with
+          // another name, see FormulaCreator#getNameForBoundVariable.
+          String name =
+              getNameForBoundVariable(
+                  originalName,
+                  candidate ->
+                      namesOfFreeVars.contains(candidate)
+                          || isUsedAsFreeVariable(candidate, boundVar, originalBody));
+          namesOfFreeVars.add(name);
+          Term freeVar =
+              name.equals(originalName)
+                  ? getFreeVariableFromCache(name, boundVar.getSort(), visitor)
+                  : makeVariable(boundVar.getSort(), name);
           body = body.substitute(boundVar, freeVar);
           freeVars.add(encapsulate(freeVar));
         }
@@ -889,6 +905,22 @@ class CVC5FormulaCreator extends FormulaCreator<Term, Sort, TermManager, Term> {
       throw new IllegalArgumentException(
           "Failure trying to get the rounding mode of Term '%s'.".formatted(pTerm), e);
     }
+  }
+
+  /**
+   * Check whether a name can not be used for the free variable that replaces the given bound
+   * variable in the given body of a quantified formula.
+   */
+  private boolean isUsedAsFreeVariable(String pName, Term pBoundVar, Term pBody) {
+    Term freeVar = variablesCache.get(pName, pBoundVar.getSort().toString());
+    if (freeVar == null) {
+      // There is no such free variable, thus it does not occur in the body.
+      // However, we can not create a variable if the name is already used with another sort.
+      return variablesCache.containsRow(pName);
+    }
+    // CVC5 provides no direct check for the occurrence of a term. We replace the free variable
+    // with a different term of the same sort, and the body changes if the free variable occurs.
+    return !pBody.substitute(freeVar, pBoundVar).equals(pBody);
   }
 
   /**

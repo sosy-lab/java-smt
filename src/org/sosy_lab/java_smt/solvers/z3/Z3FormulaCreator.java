@@ -27,9 +27,11 @@ import com.microsoft.z3.enumerations.Z3_symbol_kind;
 import java.lang.ref.PhantomReference;
 import java.lang.ref.ReferenceQueue;
 import java.math.BigInteger;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.sosy_lab.common.ShutdownNotifier;
 import org.sosy_lab.common.configuration.Configuration;
@@ -602,21 +604,42 @@ class Z3FormulaCreator extends FormulaCreator<Long, Long, Long, Long> {
 
   private <R> R visitQuantifier(FormulaVisitor<R> pVisitor, BooleanFormula pFormula, Long pF) {
     int numBound = Native.getQuantifierNumBound(environment, pF);
+    long body = Native.getQuantifierBody(environment, pF);
     long[] freeVars = new long[numBound];
+    Set<String> namesOfFreeVars = new HashSet<>();
     for (int i = 0; i < numBound; i++) {
       // The indices are reversed according to
       //  https://github.com/Z3Prover/z3/issues/7970#issuecomment-3407924907
       int inverseIndex = numBound - 1 - i;
       long varName = Native.getQuantifierBoundName(environment, pF, inverseIndex);
       long varSort = Native.getQuantifierBoundSort(environment, pF, inverseIndex);
-      long freeVar = Native.mkConst(environment, varName, varSort);
-      Native.incRef(environment, freeVar);
-      freeVars[i] = freeVar;
+      String originalName = symbolToString(varName);
+
+      // Z3 identifies bound variables by their de-Bruijn index, the name is irrelevant. Thus, the
+      // body can contain a free variable with the name (and sort) of the bound variable. We must
+      // not replace the bound variable with this free variable, but need a variable with another
+      // name, see FormulaCreator#getNameForBoundVariable.
+      // A free variable with the same name and another sort is no problem, as Z3 allows to use
+      // a name for variables of different sorts.
+      String name =
+          getNameForBoundVariable(
+              originalName,
+              candidate -> {
+                if (namesOfFreeVars.contains(candidate)) {
+                  return true;
+                }
+                long candidateVar =
+                    makeFreeVariableForBoundVariable(candidate, originalName, varName, varSort);
+                boolean isUsed = occursIn(body, candidateVar);
+                Native.decRef(environment, candidateVar);
+                return isUsed;
+              });
+      namesOfFreeVars.add(name);
+      freeVars[i] = makeFreeVariableForBoundVariable(name, originalName, varName, varSort);
     }
 
     // For every bound variable (de-Bruijn index from 0 to numBound), we replace the bound variable
     // with its free version.
-    long body = Native.getQuantifierBody(environment, pF);
     long substBody = Native.substituteVars(environment, body, numBound, freeVars);
 
     Quantifier q =
@@ -627,6 +650,36 @@ class Z3FormulaCreator extends FormulaCreator<Long, Long, Long, Long> {
         q,
         Longs.asList(freeVars).stream().map(this::encapsulateWithTypeOf).toList(),
         encapsulateBoolean(substBody));
+  }
+
+  /**
+   * Create the free variable that replaces a bound variable when visiting a quantified formula. The
+   * caller is responsible for decreasing the reference counter of the returned term.
+   *
+   * @param pName the name of the free variable.
+   * @param pOriginalName the name of the bound variable.
+   * @param pOriginalSymbol the symbol of the bound variable in Z3, we re-use it if the name of the
+   *     bound variable is used for the free variable.
+   */
+  private long makeFreeVariableForBoundVariable(
+      String pName, String pOriginalName, long pOriginalSymbol, long pSort) {
+    long symbol =
+        pName.equals(pOriginalName) ? pOriginalSymbol : Native.mkStringSymbol(environment, pName);
+    long freeVar = Native.mkConst(environment, symbol, pSort);
+    Native.incRef(environment, freeVar);
+    return freeVar;
+  }
+
+  /** Check whether the given term (e.g., a free variable) occurs in another term. */
+  private boolean occursIn(long pTerm, long pSubterm) {
+    // Z3 provides no direct check. We replace the subterm with an arbitrary different term of the
+    // same sort, and Z3 returns the identical term if there was nothing to replace.
+    long placeholder = Native.mkBound(environment, 0, Native.getSort(environment, pSubterm));
+    Native.incRef(environment, placeholder);
+    long substituted =
+        Native.substitute(environment, pTerm, 1, new long[] {pSubterm}, new long[] {placeholder});
+    Native.decRef(environment, placeholder);
+    return substituted != pTerm;
   }
 
   private FunctionDeclarationKind getDeclarationKind(long f) {

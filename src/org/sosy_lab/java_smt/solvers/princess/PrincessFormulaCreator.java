@@ -542,6 +542,12 @@ class PrincessFormulaCreator
    * body, such that a user gets the same substituted body when visiting a quantified formulas
    * several times.
    */
+  // TODO: https://github.com/sosy-lab/java-smt/issues/762
+  //  The body can already contain a free variable with the fresh name, if the user created a
+  //  variable with such a name. Then the bound and the free occurrences can no longer be
+  //  distinguished. We need to skip names of free variables of the body. This is postponed until
+  //  the handling of bound variables in Princess is reworked for
+  //  https://github.com/sosy-lab/java-smt/issues/472.
   private String getFreshVariableNameForBody(IFormula body) {
     return boundVariableNames.computeIfAbsent(
         body, k -> "__JAVASMT__BOUND_VARIABLE_" + boundVariableNames.size());

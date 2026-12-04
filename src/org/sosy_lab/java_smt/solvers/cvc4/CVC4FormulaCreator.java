@@ -328,6 +328,11 @@ class CVC4FormulaCreator extends FormulaCreator<Expr, Type, ExprManager, Expr> {
 
     } else if (f.getKind() == Kind.FORALL || f.getKind() == Kind.EXISTS) {
       // QUANTIFIER: replace bound variable with free variable for visitation
+      // TODO: https://github.com/sosy-lab/java-smt/issues/762
+      //  If the body contains a free variable with the same name as a bound variable, the free
+      //  and the bound occurrences can no longer be distinguished after this replacement.
+      //  Such a formula can currently not be created with CVC4 in JavaSMT. If this changes, choose
+      //  the name with FormulaCreator#getNameForBoundVariable, as for CVC5.
       assert f.getNumChildren() == 2;
       Expr body = f.getChildren().get(1);
       List<Formula> freeVars = new ArrayList<>();

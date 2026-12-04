@@ -21,6 +21,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import org.sosy_lab.java_smt.api.ArrayFormula;
 import org.sosy_lab.java_smt.api.BitvectorFormula;
@@ -132,6 +133,22 @@ class BitwuzlaFormulaCreator extends FormulaCreator<Term, Sort, TermManager, Bit
     Term newVar = environment.mk_const(pSort, varName);
     formulaCache.put(varName, pSort, newVar);
     return newVar;
+  }
+
+  /**
+   * Check whether a name can not be used for the free variable that replaces the given bound
+   * variable in the given body of a quantified formula.
+   */
+  private boolean isUsedAsFreeVariable(String pName, Term pBoundVar, Term pBody) {
+    Term freeVar = formulaCache.get(pName, pBoundVar.sort());
+    if (freeVar == null) {
+      return false; // there is no such free variable, thus it does not occur in the body
+    }
+    // Bitwuzla provides no direct check for the occurrence of a term. We replace the free variable
+    // with a different term of the same sort, and the body changes if the free variable occurs.
+    Map_TermTerm map = new Map_TermTerm();
+    map.put(freeVar, pBoundVar);
+    return !environment.substitute_term(pBody, map).equals(pBody);
   }
 
   public Term makeBoundVariable(Term var) {
@@ -397,24 +414,33 @@ class BitwuzlaFormulaCreator extends FormulaCreator<Term, Sort, TermManager, Bit
       // QUANTIFIER: replace bound variable with free variable for visitation
       int size = children.size();
       assert size == 2;
-      Term body = children.get(size - 1);
+      final Term originalBody = children.get(size - 1);
       List<Formula> freeEncVars = new ArrayList<>();
       // The first length - 2 elements are bound vars, and the last element is the body
       Term[] boundVars = new Term[size - 1];
       Term[] freeVars = new Term[size - 1];
+      Set<String> namesOfFreeVars = new HashSet<>();
       for (int i = 0; i < size - 1; i++) {
         Term boundVar = children.get(i);
         boundVars[i] = boundVar;
-        String name = boundVar.symbol();
-        assert name != null;
+        String originalName = boundVar.symbol();
+        assert originalName != null;
         Sort sort = boundVar.sort();
-        Term freeVar;
-        if (formulaCache.contains(name, sort)) {
-          freeVar = formulaCache.get(name, sort);
-        } else {
-          // no free var existing (e.g. from parsing), create a new one
-          freeVar = makeVariable(sort, name);
-        }
+        // A bound variable is a term on its own in Bitwuzla, the name is irrelevant. Thus, the
+        // body can contain a free variable with the name (and sort) of the bound variable. We
+        // must not replace the bound variable with this free variable, but need a variable with
+        // another name, see FormulaCreator#getNameForBoundVariable.
+        // A free variable with the same name and another sort is no problem, as Bitwuzla allows
+        // to use a name for variables of different sorts.
+        String name =
+            getNameForBoundVariable(
+                originalName,
+                candidate ->
+                    namesOfFreeVars.contains(candidate)
+                        || isUsedAsFreeVariable(candidate, boundVar, originalBody));
+        namesOfFreeVars.add(name);
+        // If no free variable exists (e.g. from parsing), this creates a new one.
+        Term freeVar = makeVariable(sort, name);
         freeVars[i] = freeVar;
         freeEncVars.add(encapsulate(getFormulaType(freeVar), freeVar));
       }
@@ -423,7 +449,7 @@ class BitwuzlaFormulaCreator extends FormulaCreator<Term, Sort, TermManager, Bit
       for (int i = 0; i < boundVars.length; i++) {
         map.put(boundVars[i], freeVars[i]);
       }
-      body = environment.substitute_term(body, map);
+      Term body = environment.substitute_term(originalBody, map);
 
       Quantifier quant = kind.equals(Kind.EXISTS) ? Quantifier.EXISTS : Quantifier.FORALL;
       return visitor.visitQuantifier(

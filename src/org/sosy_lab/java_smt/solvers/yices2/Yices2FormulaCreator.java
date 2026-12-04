@@ -299,6 +299,11 @@ class Yices2FormulaCreator extends FormulaCreator<Integer, Integer, Long, Intege
 
     // in Yices2QuantifierManager, we replace fre variables with bound variables.
     // Here, we revert this replacement and provide free variables towards the user.
+    // TODO: https://github.com/sosy-lab/java-smt/issues/762
+    //  If the body contains a free variable with the same name as a bound variable, the free
+    //  and the bound occurrences can no longer be distinguished after this replacement.
+    //  Such a formula can currently not be created with Yices2 in JavaSMT. If this changes,
+    //  choose the name with FormulaCreator#getNameForBoundVariable, as for other solvers.
     List<Integer> args = getArgs(pF);
     int[] boundVars = Ints.toArray(args.subList(0, args.size() - 1));
     int[] freeVars = new int[boundVars.length];
