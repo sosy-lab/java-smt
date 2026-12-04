@@ -97,10 +97,14 @@ class CVC5FormulaManager extends AbstractFormulaManager<Term, Sort, TermManager,
   }
 
   @Override
-  public String dumpFormulaImpl(Term f) {
+  public String dumpFormulaImpl(Term pTerm) {
     checkArgument(
-        getFormulaCreator().getFormulaType(f) == FormulaType.BooleanType,
+        getFormulaCreator().getFormulaType(pTerm) == FormulaType.BooleanType,
         "Only BooleanFormulas may be dumped");
+
+    // CVC5 prints only the name of a bound variable, even if the body of the quantified formula
+    // contains another variable with the same name.
+    Term f = makeBoundVariablesUnambiguous(pTerm);
 
     StringBuilder variablesAndUFsAsSMTLIB2 = getAllDeclaredVariablesAndUFsAsSMTLIB2(f);
 
