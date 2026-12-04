@@ -309,7 +309,8 @@ public interface FormulaManager {
   <T extends Formula> T transformRecursively(T f, FormulaTransformationVisitor pFormulaVisitor);
 
   /**
-   * Extract the names of all free variables and UFs in a formula.
+   * Extract the names of all free variables in a formula. Variables that are bound by a quantifier
+   * are not included.
    *
    * @param f The input formula
    * @return Map from variable names to the corresponding formulas.

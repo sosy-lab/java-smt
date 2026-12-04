@@ -51,11 +51,25 @@ public abstract class FormulaTransformationVisitor implements FormulaVisitor<For
   }
 
   /**
+   * Creates a new quantified formula from the given bound variables and the transformed body.
+   * Only the body of a quantified formula is modified, while
+   * the quantifier and bound variables remain the same. Override this method to transform
+   * quantified formulas in a different way, e.g. modifications of the quantifier or bound
+   * variables.
+   *
+   * <p>The formula returned by this method can differ from the visited formula {@code f} in the
+   * names of bound variables if the
+   * name of the bound variable is already used by a free variable in the body (see {@link
+   *  FormulaVisitor#visitQuantifier}), even if the body was not changed.
+   * In those cases, the new quantified formula binds the bound variable with a
+   * different name. For example, for a formula "forall b'. (b' | b)", where the bound variable b'
+   * has the name b in the solver, this method returns "forall b__JAVASMT__RENAMED_0.
+   * (b__JAVASMT__RENAMED_0 | b)". Both formulas are equivalent, but not necessarily equal.
+   *
    * @param f Quantifier formula.
    * @param quantifier Quantifier type: either {@code FORALL} or {@code EXISTS}.
-   * @param boundVariables Variables bound by the quantifier. <b>NOTE:</b> not all solvers hold
-   *     metadata about bound variables. In case this is not available, this method will be called
-   *     with an empty list, yet {@code #mkQuantifier} will work fine with an empty list as well.
+   * @param boundVariables Variables bound by the quantifier, provided as free variables, see {@link
+   *     FormulaVisitor#visitQuantifier}. The list may never be empty.
    * @param transformedBody Quantifier body <b>already transformed</b> by the visitor.
    * @return Transformed AST
    */

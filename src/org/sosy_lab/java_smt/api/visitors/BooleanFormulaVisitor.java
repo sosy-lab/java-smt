@@ -111,10 +111,11 @@ public interface BooleanFormulaVisitor<R> {
    * Visit a quantifier: forall- or exists-.
    *
    * @param quantifier Quantifier type: FORALL- or EXISTS-
-   * @param quantifiedAST AST of the quantified node. Provided because it is difficult to re-create
-   *     from the parameters.
-   * @param boundVars Variables bound by this quantifier.
-   * @param body Body of the quantified expression.
+   * @param quantifiedAST AST of the quantified node.
+   * @param boundVars Variables bound by this quantifier, provided as free variables, see {@link
+   *     FormulaVisitor#visitQuantifier}.
+   * @param body Body of the quantified expression, with these free variables instead of the bound
+   *     variables.
    * @see QuantifiedFormulaManager#mkQuantifier
    * @see QuantifiedFormulaManager#forall
    * @see QuantifiedFormulaManager#exists
