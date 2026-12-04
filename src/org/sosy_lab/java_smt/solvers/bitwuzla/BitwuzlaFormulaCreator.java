@@ -426,12 +426,12 @@ class BitwuzlaFormulaCreator extends FormulaCreator<Term, Sort, TermManager, Bit
         String originalName = boundVar.symbol();
         assert originalName != null;
         Sort sort = boundVar.sort();
-        // A bound variable is a term on its own in Bitwuzla, the name is irrelevant. Thus, the
-        // body can contain a free variable with the name (and sort) of the bound variable. We
-        // must not replace the bound variable with this free variable, but need a variable with
-        // another name, see FormulaCreator#getNameForBoundVariable.
-        // A free variable with the same name and another sort is no problem, as Bitwuzla allows
-        // to use a name for variables of different sorts.
+        // A bound variable is a term on its own in Bitwuzla, the name is irrelevant for the
+        // binding. Thus, the body can contain a free variable with the name (and sort) of the bound
+        // variable. We must not replace the bound variable with this free variable, but need a
+        // variable with another name, see FormulaCreator#getNameForBoundVariable. A free variable
+        // with the same name and another sort is no problem, as Bitwuzla allows to use a name for
+        // variables of different sorts.
         String name =
             getNameForBoundVariable(
                 originalName,

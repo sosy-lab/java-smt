@@ -374,13 +374,25 @@ public abstract class FormulaCreator<TFormulaInfo, TType, TEnv, TFuncDecl> {
    * the bound and the free occurrences could no longer be distinguished, i.e., the visitor would
    * provide the body "(b | b)". Thus, we need another name for the bound variable in such a case.
    *
+   * <p>This corresponds to SMT-LIB2: A bound variable shadows any symbol with the same name from an
+   * enclosing scope (<a
+   * href="https://smt-lib.org/papers/smt-lib-reference-v2.7-r2026-09-09.pdf#page=35">SMT-LIB 2.7,
+   * Section 3.6.2</a>), i.e., the name of a bound variable is only meaningful within its quantified
+   * formula, and solvers identify the variable independently of its name. Whenever a term is
+   * inserted into the scope of a binder, bound variables need to be renamed to avoid capturing
+   * variables of that term (as defined for the let-binder in <a
+   * href="https://smt-lib.org/papers/smt-lib-reference-v2.7-r2026-09-09.pdf#page=31">SMT-LIB 2.7,
+   * Section 3.6.1</a>). Providing the bound variable as a free variable is such an insertion, as
+   * the free variable must not get the name of another symbol in the body.
+   *
    * <p>The new name only depends on the given name and the used names (and not on a global
    * counter), such that visiting the same formula again provides the same variable.
    *
    * @param pName the name of the bound variable.
-   * @param pIsNameUsed whether a name can not be used, i.e., a free variable with this name occurs
-   *     in the body of the quantified formula or the name is already used for another bound
-   *     variable of the same quantified formula.
+   * @param pIsNameUsed whether a name can not be used, e.g., because a free variable with this name
+   *     occurs in the body of the quantified formula, the name is already used for another bound
+   *     variable of the same quantified formula, or the solver does not allow to create a variable
+   *     with this name.
    * @return the given name if it is not used, otherwise an unused name that is derived from it.
    */
   protected static String getNameForBoundVariable(String pName, Predicate<String> pIsNameUsed) {

@@ -447,10 +447,10 @@ class CVC5FormulaCreator extends FormulaCreator<Term, Sort, TermManager, Term> {
         Set<String> namesOfFreeVars = new HashSet<>();
         for (Term boundVar : f.getChild(0)) { // unpack grand-children of f.
           String originalName = getName(boundVar);
-          // A bound variable is a term on its own in CVC5, the name is irrelevant. Thus, the body
-          // can contain a free variable with the name (and sort) of the bound variable. We must
-          // not replace the bound variable with this free variable, but need a variable with
-          // another name, see FormulaCreator#getNameForBoundVariable.
+          // A bound variable is a term on its own in CVC5, the name is irrelevant for the binding.
+          // Thus, the body can contain a free variable with the name (and sort) of the bound
+          // variable. We must not replace the bound variable with this free variable, but need a
+          // variable with another name, see FormulaCreator#getNameForBoundVariable.
           String name =
               getNameForBoundVariable(
                   originalName,
