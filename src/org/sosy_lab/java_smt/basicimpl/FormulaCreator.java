@@ -72,6 +72,12 @@ import org.sosy_lab.java_smt.basicimpl.AbstractFormula.StringFormulaImpl;
 @SuppressWarnings({"ClassTypeParameterName", "MethodTypeParameterName"})
 public abstract class FormulaCreator<TFormulaInfo, TType, TEnv, TFuncDecl> {
 
+  /**
+   * Suffix (followed by an index) for the name of the free variable that a visitor provides instead
+   * of a bound variable, if the name of the bound variable can not be used.
+   */
+  private static final String RENAMED_BOUND_VARIABLE_SUFFIX = "__JAVASMT__RENAMED_";
+
   private final TType boolType;
   private final @Nullable TType integerType;
   private final @Nullable TType rationalType;
@@ -355,6 +361,38 @@ public abstract class FormulaCreator<TFormulaInfo, TType, TEnv, TFuncDecl> {
   public <T extends Formula> T transformRecursively(
       FormulaVisitor<? extends Formula> pFormulaVisitor, T pF) {
     return transformRecursively(pFormulaVisitor, pF, t -> true);
+  }
+
+  /**
+   * Get the name of the free variable that a visitor provides instead of a bound variable of a
+   * quantified formula.
+   *
+   * <p>A visitor replaces the bound variables in the body of a quantified formula with free
+   * variables, preferably with the name of the bound variable. However, the body can already
+   * contain a free variable with this name, e.g., in "forall b'. (b' | b)", where the name of the
+   * bound variable b' is b in the solver. Then both variables would become the same variable, and
+   * the bound and the free occurrences could no longer be distinguished, i.e., the visitor would
+   * provide the body "(b | b)". Thus, we need another name for the bound variable in such a case.
+   *
+   * <p>The new name only depends on the given name and the used names (and not on a global
+   * counter), such that visiting the same formula again provides the same variable.
+   *
+   * @param pName the name of the bound variable.
+   * @param pIsNameUsed whether a name can not be used, i.e., a free variable with this name occurs
+   *     in the body of the quantified formula or the name is already used for another bound
+   *     variable of the same quantified formula.
+   * @return the given name if it is not used, otherwise an unused name that is derived from it.
+   */
+  protected static String getNameForBoundVariable(String pName, Predicate<String> pIsNameUsed) {
+    if (!pIsNameUsed.test(pName)) {
+      return pName;
+    }
+    for (int index = 0; ; index++) {
+      String newName = pName + RENAMED_BOUND_VARIABLE_SUFFIX + index;
+      if (!pIsNameUsed.test(newName)) {
+        return newName;
+      }
+    }
   }
 
   public <T extends Formula> T transformRecursively(

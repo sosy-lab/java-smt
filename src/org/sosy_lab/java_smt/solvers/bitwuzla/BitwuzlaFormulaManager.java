@@ -230,8 +230,11 @@ final class BitwuzlaFormulaManager
     if (pTerm.is_value()) {
       return "(assert %s)".formatted(pTerm);
     }
+    // Bitwuzla prints only the name of a bound variable, even if the body of the quantified
+    // formula contains another variable with the same name.
+    Term term = makeBoundVariablesUnambiguous(pTerm);
     Bitwuzla bitwuzla = new Bitwuzla(creator.getEnv());
-    bitwuzla.assert_formula(pTerm);
+    bitwuzla.assert_formula(term);
     return bitwuzla.print_formula();
   }
 

@@ -49,11 +49,13 @@ import org.sosy_lab.java_smt.api.FormulaType.FloatingPointType;
 import org.sosy_lab.java_smt.api.FunctionDeclaration;
 import org.sosy_lab.java_smt.api.FunctionDeclarationKind;
 import org.sosy_lab.java_smt.api.IntegerFormulaManager;
+import org.sosy_lab.java_smt.api.QuantifiedFormulaManager.Quantifier;
 import org.sosy_lab.java_smt.api.RationalFormulaManager;
 import org.sosy_lab.java_smt.api.SLFormulaManager;
 import org.sosy_lab.java_smt.api.SolverException;
 import org.sosy_lab.java_smt.api.StringFormulaManager;
 import org.sosy_lab.java_smt.api.Tactic;
+import org.sosy_lab.java_smt.api.visitors.DefaultFormulaVisitor;
 import org.sosy_lab.java_smt.api.visitors.FormulaTransformationVisitor;
 import org.sosy_lab.java_smt.api.visitors.FormulaVisitor;
 import org.sosy_lab.java_smt.api.visitors.TraversalProcess;
@@ -483,6 +485,46 @@ public abstract class AbstractFormulaManager<TFormulaInfo, TType, TEnv, TFuncDec
   }
 
   protected abstract String dumpFormulaImpl(TFormulaInfo t) throws IOException;
+
+  /**
+   * Rebuild all quantified formulas in the given formula from their visited parts, such that the
+   * names of the bound variables are unambiguous. A formula without quantifiers is returned as it
+   * is.
+   *
+   * <p>Some solvers identify a bound variable independently of its name and print only the name. If
+   * a quantified formula binds a variable whose name is also the name of another variable in its
+   * body (a free variable or a variable of an enclosing quantified formula), the printed formula is
+   * ambiguous, e.g., "forall b'. (b' | b)" with the name b for b' is printed as "(forall ((b Bool))
+   * (or b b))", which is a different formula when parsing it again. The visitors provide distinct
+   * variables in such a case, thus the rebuilt formula can be printed safely.
+   */
+  protected final TFormulaInfo makeBoundVariablesUnambiguous(TFormulaInfo pFormula) {
+    BooleanFormula formula = formulaCreator.encapsulateBoolean(pFormula);
+    List<Formula> quantifiedFormulas = new ArrayList<>(1);
+    visitRecursively(
+        formula,
+        new DefaultFormulaVisitor<>() {
+          @Override
+          protected TraversalProcess visitDefault(Formula f) {
+            return TraversalProcess.CONTINUE;
+          }
+
+          @Override
+          public TraversalProcess visitQuantifier(
+              BooleanFormula f,
+              Quantifier quantifier,
+              List<Formula> boundVariables,
+              BooleanFormula body) {
+            quantifiedFormulas.add(f);
+            return TraversalProcess.ABORT; // one quantified formula is sufficient
+          }
+        });
+    if (quantifiedFormulas.isEmpty()) {
+      // We do not want to rebuild formulas if there is no need.
+      return pFormula;
+    }
+    return extractInfo(transformRecursively(formula, new FormulaTransformationVisitor(this) {}));
+  }
 
   @Override
   public Appender dumpFormula(BooleanFormula t) {

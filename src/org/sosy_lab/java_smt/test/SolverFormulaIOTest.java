@@ -121,6 +121,23 @@ public class SolverFormulaIOTest extends SolverBasedTest0.ParameterizedSolverBas
       (assert  (let (($x35 (and (xor q (= (+ a b) c)) (>= a b)))) (let (($x9 (= a b))) (and (and (or $x35 u) q) (and $x9 $x35)))))\
       """;
 
+  /**
+   * Query for "forall b'. (b' | b)": The body contains the free variable b, although the quantifier
+   * binds a variable with the same name (the free variable is inserted with a let-binding).
+   */
+  private static final String FORALL_WITH_NAME_CLASH_QUERY =
+      "(declare-fun b () Bool)(assert (let ((x b)) (forall ((b Bool)) (or b x))))";
+
+  /**
+   * Query for "forall c. (!c | forall c'. (c' | (c & q)))": Both quantifiers bind a variable with
+   * the name c, and the body of the inner quantified formula uses the variable of the outer
+   * quantifier (inserted with a let-binding).
+   */
+  private static final String NESTED_FORALL_WITH_NAME_CLASH_QUERY =
+      "(declare-fun q () Bool)"
+          + "(assert (forall ((c Bool)) (let ((x c))"
+          + " (or (not x) (forall ((c Bool)) (or c (and x q)))))))";
+
   private static final Collection<String> ABDE = ImmutableSet.of("a", "b", "d", "e");
   private static final Collection<String> AQBCU = ImmutableSet.of("a", "q", "b", "c", "u");
   private static final Collection<String> QBCU = ImmutableSet.of("q", "b", "c", "u");
@@ -462,6 +479,46 @@ public class SolverFormulaIOTest extends SolverBasedTest0.ParameterizedSolverBas
     checkThatFunOnlyDeclaredOnce(formDump, ImmutableSet.of("idx", "arr"));
     checkThatAssertIsInLastLine(formDump);
     checkThatDumpIsParseable(formDump);
+  }
+
+  @Test
+  public void dumpQuantifierWithFreeVariableNamedLikeBoundVariableTest()
+      throws SolverException, InterruptedException {
+    // forall b'. (b' | b)  <=>  b
+    // An ambiguous dump is "(forall ((b Bool)) (or b b))", which is "false".
+    checkDumpOfQuantifiedFormula(FORALL_WITH_NAME_CLASH_QUERY, "b");
+  }
+
+  @Test
+  public void dumpNestedQuantifiersWithSameBoundVariableNameTest()
+      throws SolverException, InterruptedException {
+    // forall c. (!c | forall c'. (c' | (c & q)))  <=>  q
+    // An ambiguous dump is "(forall ((c Bool)) (or (not c) (forall ((c Bool)) (or c (and c q)))))",
+    // which is "false".
+    checkDumpOfQuantifiedFormula(NESTED_FORALL_WITH_NAME_CLASH_QUERY, "q");
+  }
+
+  /**
+   * Check that parsing the dump of the formula from the given query does not change the formula.
+   *
+   * @param pQuery SMT-LIB2 query for a quantified formula that is equivalent to a Boolean variable,
+   *     and whose dump is equivalent to "false" if the names of its bound variables are ambiguous.
+   * @param pEquivalentVariable the name of this Boolean variable.
+   */
+  private void checkDumpOfQuantifiedFormula(String pQuery, String pEquivalentVariable)
+      throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireParser();
+    BooleanFormula formula = mgr.parse(pQuery);
+    BooleanFormula variable = bmgr.makeVariable(pEquivalentVariable);
+
+    BooleanFormula parsedDump = mgr.parse(mgr.dumpFormula(formula).toString());
+
+    // An ambiguous dump would be UNSAT here ...
+    assertThatFormula(parsedDump).isSatisfiable();
+    // ... and SAT here.
+    assertThatFormula(bmgr.and(bmgr.not(parsedDump), variable)).isUnsatisfiable();
+    assertThatFormula(parsedDump).isEquivalentTo(formula);
   }
 
   private void compareParseWithOrgExprFirst(

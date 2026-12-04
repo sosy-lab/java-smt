@@ -9,14 +9,17 @@
 package org.sosy_lab.java_smt.test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static com.google.common.truth.TruthJUnit.assume;
 import static org.sosy_lab.java_smt.api.FormulaType.getArrayType;
 
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.truth.Truth;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1451,6 +1454,225 @@ public class SolverVisitorTest extends SolverBasedTest0.ParameterizedSolverBased
     BooleanFormula transformed = qmgr.eliminateQuantifiers(f);
     assertThat(mgr.extractVariablesAndUFs(transformed)).containsEntry("b", body);
     assertThatFormula(transformed).isEquivalentTo(body);
+  }
+
+  /**
+   * SMT-LIB2 query for "forall b'. (b' | b)": The body contains the free variable b, although the
+   * quantifier binds a variable with the same name. As a quantifier shadows a free variable with
+   * the same name in its body, we insert the free variable with a let-binding from outside.
+   */
+  private static final String FORALL_WITH_NAME_CLASH_QUERY =
+      "(declare-fun b () Bool)(assert (let ((x b)) (forall ((b Bool)) (or b x))))";
+
+  /**
+   * SMT-LIB2 query for "forall b'. (b' | b | n1)", like {@link #FORALL_WITH_NAME_CLASH_QUERY} with
+   * an additional free variable whose name is the parameter.
+   */
+  private static final String FORALL_WITH_NAME_CLASH_AND_ONE_VARIABLE_QUERY =
+      "(declare-fun b () Bool)(declare-fun %1$s () Bool)"
+          + "(assert (let ((x b)) (forall ((b Bool)) (or b x %1$s))))";
+
+  /**
+   * SMT-LIB2 query for "forall b'. (b' | b | n1 | n2)", like {@link #FORALL_WITH_NAME_CLASH_QUERY}
+   * with two additional free variables whose names are the parameters.
+   */
+  private static final String FORALL_WITH_NAME_CLASH_AND_TWO_VARIABLES_QUERY =
+      "(declare-fun b () Bool)(declare-fun %1$s () Bool)(declare-fun %2$s () Bool)"
+          + "(assert (let ((x b)) (forall ((b Bool)) (or b x %1$s %2$s))))";
+
+  /**
+   * SMT-LIB2 query for "forall b', n1. (b' | n1 | b)", like {@link #FORALL_WITH_NAME_CLASH_QUERY}
+   * with a second bound variable whose name is the parameter.
+   */
+  private static final String FORALL_WITH_NAME_CLASH_AND_SECOND_BOUND_VARIABLE_QUERY =
+      "(declare-fun b () Bool)"
+          + "(assert (let ((x b)) (forall ((b Bool) (%1$s Bool)) (or b %1$s x))))";
+
+  /**
+   * SMT-LIB2 query for "forall c. (!c | forall c'. (c' | (c & q)))", which is equivalent to q. Both
+   * quantifiers bind a variable with the name c, and the body of the inner quantified formula uses
+   * the variable of the outer quantifier (inserted with a let-binding).
+   */
+  private static final String NESTED_FORALL_WITH_NAME_CLASH_QUERY =
+      "(declare-fun q () Bool)"
+          + "(assert (forall ((c Bool)) (let ((x c))"
+          + " (or (not x) (forall ((c Bool)) (or c (and x q)))))))";
+
+  @Test
+  public void testVisitQuantifierWithFreeVariableNamedLikeBoundVariable()
+      throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireParser();
+
+    // Round 1: the visitor must not provide b for the bound variable.
+    // forall b'. (b' | b)
+    BooleanFormula formula = mgr.parse(FORALL_WITH_NAME_CLASH_QUERY);
+    List<Formula> boundVariables = checkBoundVariablesAreDistinctFromFreeVariables(formula, "b");
+    assertThat(boundVariables).hasSize(1);
+    String name1 = getVariableName(boundVariables.get(0));
+
+    // Round 2: The name that the visitor used in round 1 is the name of a free variable now.
+    // The visitor must use neither b nor this name.
+    // forall b'. (b' | b | name1)
+    formula = mgr.parse(FORALL_WITH_NAME_CLASH_AND_ONE_VARIABLE_QUERY.formatted(name1));
+    boundVariables = checkBoundVariablesAreDistinctFromFreeVariables(formula, "b", name1);
+    assertThat(boundVariables).hasSize(1);
+    String name2 = getVariableName(boundVariables.get(0));
+
+    // Round 3: the same again with the name from round 2.
+    // forall b'. (b' | b | name1 | name2)
+    formula = mgr.parse(FORALL_WITH_NAME_CLASH_AND_TWO_VARIABLES_QUERY.formatted(name1, name2));
+    boundVariables = checkBoundVariablesAreDistinctFromFreeVariables(formula, "b", name1, name2);
+    assertThat(boundVariables).hasSize(1);
+  }
+
+  @Test
+  public void testVisitQuantifierWithMultipleBoundVariablesAndNameClash()
+      throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireParser();
+
+    // Get the name that the visitor uses for the bound variable instead of b.
+    List<Formula> boundVariables =
+        checkBoundVariablesAreDistinctFromFreeVariables(
+            mgr.parse(FORALL_WITH_NAME_CLASH_QUERY), "b");
+    assertThat(boundVariables).hasSize(1);
+    String name1 = getVariableName(boundVariables.get(0));
+
+    // This name is the name of the second bound variable now. The visitor must not use it
+    // for the first bound variable, otherwise both bound variables are the same variable.
+    // forall b', name1. (b' | name1 | b)
+    BooleanFormula formula =
+        mgr.parse(FORALL_WITH_NAME_CLASH_AND_SECOND_BOUND_VARIABLE_QUERY.formatted(name1));
+    boundVariables = checkBoundVariablesAreDistinctFromFreeVariables(formula, "b");
+    assertThat(boundVariables).hasSize(2);
+  }
+
+  @Test
+  public void testVisitNestedQuantifiersWithNameClash()
+      throws SolverException, InterruptedException {
+    requireQuantifiers();
+    requireParser();
+
+    // The formula does not contain a free variable c. However, when visiting the outer quantified
+    // formula, its bound variable c is provided as a free variable in the body, and thus also in
+    // the body of the inner quantified formula, which binds another variable c.
+    // forall c. (!c | forall c'. (c' | (c & q)))
+    BooleanFormula formula = mgr.parse(NESTED_FORALL_WITH_NAME_CLASH_QUERY);
+    List<Formula> boundVariables = checkBoundVariablesAreDistinctFromFreeVariables(formula, "q");
+    assertThat(boundVariables).hasSize(2);
+  }
+
+  @Test
+  public void testVisitQuantifierWithNameClashAfterSubstitution()
+      throws SolverException, InterruptedException {
+    requireQuantifiers();
+    // TODO: https://github.com/sosy-lab/java-smt/issues/472
+    //  Princess does not support quantification over Boolean variables.
+    assume()
+        .withMessage(
+            "Solver %s does not support quantification over Boolean variables", solverToUse())
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.PRINCESS);
+    // TODO: https://github.com/sosy-lab/java-smt/issues/760
+    //  The solver-independent substitution does not rename bound variables and returns
+    //  "forall b. (b | b)", i.e., a formula without the free variable b. Remove this assumption
+    //  once the substitution avoids variable capture. Note that it then renames the bound variable
+    //  itself, thus this test no longer checks the visitors of these solvers (for Bitwuzla, the
+    //  tests above do).
+    assume()
+        .withMessage("Substitution in solver %s does not avoid variable capture", solverToUse())
+        .that(solverToUse())
+        .isNoneOf(Solvers.CVC4, Solvers.BITWUZLA, Solvers.YICES2);
+
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula q = bmgr.makeVariable("q");
+
+    // The solver substitutes within the quantified formula and keeps the name of the bound
+    // variable: (forall b. (b | q))[q := b]  ==>  forall b'. (b' | b)
+    // This also covers solvers without a parser for the queries of the tests above.
+    BooleanFormula formula = mgr.substitute(qmgr.forall(b, bmgr.or(b, q)), ImmutableMap.of(q, b));
+    List<Formula> boundVariables = checkBoundVariablesAreDistinctFromFreeVariables(formula, "b");
+    assertThat(boundVariables).hasSize(1);
+  }
+
+  /**
+   * Check that the visitor provides bound variables for the quantified formulas in the given
+   * formula that can be distinguished from all free variables.
+   *
+   * <p>This check requires that every variable is used in the body of all quantified formulas in
+   * its scope, as it does not allow a bound variable to have the name of any variable in whose
+   * scope it is bound.
+   *
+   * @param pFreeVariables the names of all free variables of the formula.
+   * @return the bound variables of all quantified formulas, from the outermost to the innermost.
+   */
+  @CanIgnoreReturnValue
+  private List<Formula> checkBoundVariablesAreDistinctFromFreeVariables(
+      BooleanFormula pFormula, String... pFreeVariables)
+      throws SolverException, InterruptedException {
+    Set<String> freeVariables = Set.of(pFreeVariables);
+
+    // No bound variable has the name of a variable that is free in the body, ...
+    List<Formula> boundVariables = new ArrayList<>();
+    collectBoundVariablesWithUnusedNames(pFormula, freeVariables, boundVariables);
+    // ... thus all free variables are still found, ...
+    assertThat(mgr.extractVariables(pFormula).keySet()).containsExactlyElementsIn(freeVariables);
+    // ... and rebuilding the formula from the visited parts does not change its meaning.
+    BooleanFormula rebuilt =
+        mgr.transformRecursively(pFormula, new FormulaTransformationVisitor(mgr) {});
+    assertThatFormula(rebuilt).isEquivalentTo(pFormula);
+
+    // The visitor provides the same bound variables when visiting the formula again.
+    List<Formula> boundVariablesOfSecondVisit = new ArrayList<>();
+    collectBoundVariablesWithUnusedNames(pFormula, freeVariables, boundVariablesOfSecondVisit);
+    assertThat(boundVariablesOfSecondVisit).isEqualTo(boundVariables);
+
+    return boundVariables;
+  }
+
+  /**
+   * Collect the bound variables of all quantified formulas in the given formula, and check that no
+   * bound variable has the name of a variable that is visible where it is bound.
+   *
+   * @param pVisibleVariables the names of the free variables of the formula, including variables
+   *     that are bound by enclosing quantified formulas (the visitor provides them as free
+   *     variables in the body).
+   */
+  private void collectBoundVariablesWithUnusedNames(
+      Formula pFormula, Set<String> pVisibleVariables, List<Formula> pBoundVariables) {
+    mgr.visitRecursively(
+        pFormula,
+        new DefaultFormulaVisitor<>() {
+          @Override
+          protected TraversalProcess visitDefault(Formula f) {
+            return TraversalProcess.CONTINUE;
+          }
+
+          @Override
+          public TraversalProcess visitQuantifier(
+              BooleanFormula f,
+              Quantifier quantifier,
+              List<Formula> boundVariables,
+              BooleanFormula body) {
+            Set<String> visibleVariablesInBody = new LinkedHashSet<>(pVisibleVariables);
+            for (Formula boundVariable : boundVariables) {
+              String name = getVariableName(boundVariable);
+              assertWithMessage("bound variable of %s", f)
+                  .that(visibleVariablesInBody)
+                  .doesNotContain(name);
+              visibleVariablesInBody.add(name);
+              pBoundVariables.add(boundVariable);
+            }
+            // The body is a new scope with more visible variables.
+            collectBoundVariablesWithUnusedNames(body, visibleVariablesInBody, pBoundVariables);
+            return TraversalProcess.SKIP;
+          }
+        });
+  }
+
+  private String getVariableName(Formula pVariable) {
+    return Iterables.getOnlyElement(mgr.extractVariables(pVariable).keySet());
   }
 
   @Test

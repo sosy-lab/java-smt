@@ -193,9 +193,15 @@ final class Z3FormulaManager extends AbstractFormulaManager<Long, Long, Long, Lo
   }
 
   @Override
-  public String dumpFormulaImpl(final Long expr) {
-    assert getFormulaCreator().getFormulaType(expr) == FormulaType.BooleanType
+  public String dumpFormulaImpl(final Long pExpr) {
+    assert getFormulaCreator().getFormulaType(pExpr) == FormulaType.BooleanType
         : "Only BooleanFormulas may be dumped";
+
+    // Z3 prints only the name of a bound variable, even if the body of the quantified formula
+    // contains a free variable with the same name.
+    // The rebuilt formula is only referenced from here, thus we need to keep it alive.
+    long expr = makeBoundVariablesUnambiguous(pExpr);
+    Native.incRef(getEnvironment(), expr);
 
     // Serializing a solver is the simplest way to dump a formula in Z3,
     // cf https://github.com/Z3Prover/z3/issues/397
@@ -204,6 +210,7 @@ final class Z3FormulaManager extends AbstractFormulaManager<Long, Long, Long, Lo
     Native.solverAssert(getEnvironment(), z3solver, expr);
     String serialized = Native.solverToString(getEnvironment(), z3solver);
     Native.solverDecRef(getEnvironment(), z3solver);
+    Native.decRef(getEnvironment(), expr);
     return serialized;
   }
 
