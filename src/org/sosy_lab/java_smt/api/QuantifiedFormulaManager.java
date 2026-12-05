@@ -24,6 +24,13 @@ public interface QuantifiedFormulaManager {
   }
 
   /**
+   * Create an existentially quantified formula.
+   *
+   * <p>We advise on using distinct names for all variables in bodies of quantified formulas and
+   * their bound variables. Otherwise, a bound variable can be provided with a different name when
+   * the quantified formula is visited, see {@link
+   * org.sosy_lab.java_smt.api.visitors.FormulaVisitor#visitQuantifier}.
+   *
    * @return An existentially quantified formula.
    * @param pVariables The variables that will get bound (variables) by the quantification.
    * @param pBody The {@link BooleanFormula}} within that the binding will be performed.
@@ -34,6 +41,13 @@ public interface QuantifiedFormulaManager {
   }
 
   /**
+   * Create a universally quantified formula.
+   *
+   * <p>We advise on using distinct names for all variables in bodies of quantified formulas and
+   * their bound variables. Otherwise, a bound variable can be provided with a different name when
+   * the quantified formula is visited, see {@link
+   * org.sosy_lab.java_smt.api.visitors.FormulaVisitor#visitQuantifier}.
+   *
    * @return A universally quantified formula.
    * @param pVariables The variables that will get bound (variables) by the quantification.
    * @param pBody The {@link BooleanFormula}} within that the binding will be performed.
@@ -54,6 +68,13 @@ public interface QuantifiedFormulaManager {
   }
 
   /**
+   * Create a quantified formula.
+   *
+   * <p>We advise on using distinct names for all variables in bodies of quantified formulas and
+   * their bound variables. Otherwise, a bound variable can be provided with a different name when
+   * the quantified formula is visited, see {@link
+   * org.sosy_lab.java_smt.api.visitors.FormulaVisitor#visitQuantifier}.
+   *
    * @return A quantified formula
    * @param q Quantifier type
    * @param pVariables The variables that will get bound (variables) by the quantification.
