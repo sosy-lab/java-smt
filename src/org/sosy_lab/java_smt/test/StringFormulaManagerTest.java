@@ -356,6 +356,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     if (solver != Solvers.PRINCESS && solver != Solvers.CVC4) {
       // FIXME CVC4 only supports String constants as bounds and will fail for variables
       // FIXME Princess only supports singleton strings for re.range
+      // Reported here: https://github.com/uuverifiers/ostrich/issues/123
       assertThatFormula(
               bmgr.and(
                   smgr.equal(lower, smgr.makeString("a")),
@@ -537,6 +538,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .isNotEqualTo(Solvers.CVC5);
     // Princess returns a false model for the first check and hangs for the second
     // TODO Report to the developers
+    // Reported here: https://github.com/uuverifiers/ostrich/issues/121
     assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     StringFormula var1 = smgr.makeVariable("0");
@@ -885,6 +887,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     } else {
       // In Princess the return value seems to be undefined
       // TODO Report to the developers
+      // Reported here: https://github.com/uuverifiers/ostrich/issues/122
     }
   }
 
@@ -906,6 +909,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     // 1) Codepoints > 0xFFFF are not supported
     // 2) str_to_code returns 0 for empty strings
     // TODO Report to the developers
+    // Reported here: https://github.com/uuverifiers/ostrich/issues/122
     assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     IntegerFormula cp = imgr.makeVariable("cp");
