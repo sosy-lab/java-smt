@@ -1138,7 +1138,7 @@ def translate(prog: List[Definition]):
                 log(Def(stmt.variable, sortMap[stmt.variable], toExpr('-', conv(arg1), conv(arg2))))
 
             elif stmt.getCalls()[-1] == "sum":
-                args = stmt.value[-1].args
+                args = stmt.value[-1].args[0]
                 sortMap[stmt.variable] = theoryType
                 if len(args) == 0:
                     log(Def(stmt.variable, sortMap[stmt.variable],

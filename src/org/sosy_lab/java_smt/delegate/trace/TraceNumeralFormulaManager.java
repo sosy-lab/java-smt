@@ -109,7 +109,7 @@ abstract class TraceNumeralFormulaManager<
   public ResultFormulaType sum(List<ParamFormulaType> operands) {
     return logger.logDef(
         getPrefix(),
-        "sum(%s)".formatted(logger.toVariables(operands)),
+        "sum(ImmutableList.of(%s))".formatted(logger.toVariables(operands)),
         () -> delegate.sum(operands));
   }
 
