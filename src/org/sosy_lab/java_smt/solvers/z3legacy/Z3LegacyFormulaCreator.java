@@ -624,6 +624,9 @@ class Z3LegacyFormulaCreator extends FormulaCreator<Long, Long, Long, Long> {
 
     // For every bound variable (de-Bruijn index from 0 to numBound), we replace the bound variable
     // with its free version.
+    // TODO: https://github.com/sosy-lab/java-smt/issues/762
+    //  If the body contains a free variable with the same name as a bound variable, the free
+    //  and the bound occurrences can no longer be distinguished after this replacement.
     long body = Native.getQuantifierBody(environment, pF);
     long substBody = Native.substituteVars(environment, body, numBound, freeVars);
 

@@ -1318,6 +1318,281 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
     assertThatFormula(query).isUnsatisfiable();
   }
 
+  @Test
+  public void testSubstitutionKeepsBoundBooleanVariable()
+      throws SolverException, InterruptedException {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula p = bmgr.makeVariable("p");
+    // exists b. (!b & p)  <=>  p
+    BooleanFormula quantified = qmgr.exists(b, bmgr.and(bmgr.not(b), p));
+    Map<BooleanFormula, BooleanFormula> substitution = Map.of(b, bmgr.makeTrue());
+
+    // b is not free in the quantified formula
+    assertThat(mgr.substitute(quantified, substitution)).isEqualTo(quantified);
+
+    assumeSolvingOfQuantifiedFormulas();
+    // only the free occurrence of b is replaced
+    assertThatFormula(mgr.substitute(bmgr.and(b, quantified), substitution))
+        .isEquivalentTo(quantified);
+  }
+
+  @Test
+  public void testSubstitutionKeepsBoundIntegerVariable()
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    IntegerFormula x1 = imgr.makeVariable("x1");
+    IntegerFormula y1 = imgr.makeVariable("y1");
+    IntegerFormula five = imgr.makeNumber(5);
+    // exists x1. (x1 > 7 & x1 < y1)  <=>  y1 > 8
+    BooleanFormula quantified =
+        qmgr.exists(x1, bmgr.and(imgr.greaterThan(x1, imgr.makeNumber(7)), imgr.lessThan(x1, y1)));
+    Map<IntegerFormula, IntegerFormula> substitution = Map.of(x1, five);
+
+    // x1 is not free in the quantified formula
+    assertThat(mgr.substitute(quantified, substitution)).isEqualTo(quantified);
+
+    assumeSolvingOfQuantifiedFormulas();
+    // only the free occurrence of x1 is replaced
+    assertThatFormula(mgr.substitute(bmgr.and(imgr.equal(x1, five), quantified), substitution))
+        .isEquivalentTo(quantified);
+  }
+
+  @Test
+  public void testSubstitutionKeepsApplicationOfBoundVariable()
+      throws SolverException, InterruptedException {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula p = bmgr.makeVariable("p");
+    FunctionDeclaration<BooleanFormula> g =
+        fmgr.declareUF("g", FormulaType.BooleanType, FormulaType.BooleanType);
+    BooleanFormula gOfB = fmgr.callUF(g, b);
+    // exists b. (g(b) & p)
+    BooleanFormula quantified = qmgr.exists(b, bmgr.and(gOfB, p));
+    Map<BooleanFormula, BooleanFormula> substitution = Map.of(gOfB, bmgr.makeFalse());
+
+    // g(b) with the free variable b does not occur in the quantified formula
+    assertThat(mgr.substitute(quantified, substitution)).isEqualTo(quantified);
+
+    assumeSolvingOfQuantifiedFormulas();
+    // only the application of g to the free variable b is replaced
+    assertThatFormula(mgr.substitute(bmgr.and(bmgr.not(gOfB), quantified), substitution))
+        .isEquivalentTo(quantified);
+  }
+
+  @Test
+  public void testSubstitutionKeepsAlphaEquivalentQuantifier()
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    IntegerFormula x1 = imgr.makeVariable("x1");
+    IntegerFormula y1 = imgr.makeVariable("y1");
+    IntegerFormula z1 = imgr.makeVariable("z1");
+    IntegerFormula five = imgr.makeNumber(5);
+    IntegerFormula seven = imgr.makeNumber(7);
+
+    // Some solvers do not distinguish alpha-equivalent formulas. We create "exists z1. ..." first,
+    // such that such a solver might provide z1 as bound variable for "exists x1. ..." as well.
+    // TODO: https://github.com/sosy-lab/java-smt/issues/472
+    //  Princess currently provides fresh bound variables and passes trivially. This test becomes
+    //  relevant for Princess once its visitor provides the original bound variables.
+    BooleanFormula alphaEquivalent =
+        qmgr.exists(z1, bmgr.and(imgr.greaterThan(z1, seven), imgr.lessThan(z1, y1)));
+    assertThat(alphaEquivalent).isNotNull();
+
+    // exists x1. (x1 > 7 & x1 < y1)  <=>  y1 > 8
+    BooleanFormula quantified =
+        qmgr.exists(x1, bmgr.and(imgr.greaterThan(x1, seven), imgr.lessThan(x1, y1)));
+    Map<IntegerFormula, IntegerFormula> substitution = Map.of(z1, five);
+
+    // z1 does not occur in the quantified formula
+    assertThat(mgr.substitute(quantified, substitution)).isEqualTo(quantified);
+
+    assumeSolvingOfQuantifiedFormulas();
+    // only the free occurrence of z1 is replaced
+    assertThatFormula(mgr.substitute(bmgr.and(imgr.equal(z1, five), quantified), substitution))
+        .isEquivalentTo(quantified);
+  }
+
+  @Test
+  public void testSubstitutionInBodyOfQuantifiedFormula()
+      throws SolverException, InterruptedException {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula p = bmgr.makeVariable("p");
+    BooleanFormula q = bmgr.makeVariable("q");
+    // exists b. (!b & p)  <=>  p
+    BooleanFormula quantified = qmgr.exists(b, bmgr.and(bmgr.not(b), p));
+
+    BooleanFormula substituted = mgr.substitute(quantified, Map.of(b, bmgr.makeTrue(), p, q));
+
+    // the free variable p is replaced within the body
+    assertThat(mgr.extractVariables(substituted).keySet()).containsExactly("q");
+
+    assumeSolvingOfQuantifiedFormulas();
+    // the bound variable b is not replaced
+    assertThatFormula(substituted).isEquivalentTo(q);
+  }
+
+  @Test
+  public void testSubstitutionInBodyOfQuantifiedIntegerFormula()
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    IntegerFormula x1 = imgr.makeVariable("x1");
+    IntegerFormula y1 = imgr.makeVariable("y1");
+    IntegerFormula z1 = imgr.makeVariable("z1");
+    // exists x1. (x1 > 7 & x1 < y1)  <=>  y1 > 8
+    BooleanFormula quantified =
+        qmgr.exists(x1, bmgr.and(imgr.greaterThan(x1, imgr.makeNumber(7)), imgr.lessThan(x1, y1)));
+
+    BooleanFormula substituted = mgr.substitute(quantified, Map.of(x1, imgr.makeNumber(5), y1, z1));
+
+    // the free variable y1 is replaced within the body
+    assertThat(mgr.extractVariables(substituted).keySet()).containsExactly("z1");
+
+    assumeSolvingOfQuantifiedFormulas();
+    // the bound variable x1 is not replaced
+    assertThatFormula(substituted).isEquivalentTo(imgr.greaterThan(z1, imgr.makeNumber(8)));
+  }
+
+  @Test
+  public void testSubstitutionAvoidsCaptureOfFreeVariable()
+      throws SolverException, InterruptedException {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula q = bmgr.makeVariable("q");
+    // forall b. (b | q)  <=>  q
+    BooleanFormula quantified = qmgr.forall(b, bmgr.or(b, q));
+
+    BooleanFormula substituted = mgr.substitute(quantified, Map.of(q, b));
+
+    // The inserted variable b must not be captured by the quantifier, i.e., it remains free.
+    // A wrong result would be "forall b. (b | b)" without any free variable.
+    assertThatFreeVariablesAfterCaptureAvoidanceAre(substituted, "b");
+
+    assumeSolvingOfQuantifiedFormulas();
+    // (forall b. (b | q))[q := b]  <=>  b
+    assertThatFormula(substituted).isEquivalentTo(b);
+  }
+
+  @Test
+  public void testSubstitutionAvoidsCaptureWithMultipleBoundVariables()
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    IntegerFormula x1 = imgr.makeVariable("x1");
+    IntegerFormula y1 = imgr.makeVariable("y1");
+    IntegerFormula z1 = imgr.makeVariable("z1");
+    // exists x1, z1. (x1 > 7 & x1 < z1 & z1 < y1)  <=>  y1 > 9
+    BooleanFormula quantified =
+        qmgr.exists(
+            ImmutableList.of(x1, z1),
+            bmgr.and(
+                imgr.greaterThan(x1, imgr.makeNumber(7)),
+                imgr.lessThan(x1, z1),
+                imgr.lessThan(z1, y1)));
+
+    BooleanFormula substituted = mgr.substitute(quantified, Map.of(y1, x1));
+
+    // The inserted variable x1 must not be captured by the quantifier, i.e., it remains free.
+    // A wrong result would be "exists x1, z1. (x1 > 7 & x1 < z1 & z1 < x1)", which is "false".
+    assertThatFreeVariablesAfterCaptureAvoidanceAre(substituted, "x1");
+
+    assumeSolvingOfQuantifiedFormulas();
+    assertThatFormula(substituted).isEquivalentTo(imgr.greaterThan(x1, imgr.makeNumber(9)));
+  }
+
+  @Test
+  public void testSubstitutionAvoidsCaptureInNestedQuantifiedFormula()
+      throws SolverException, InterruptedException {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula c = bmgr.makeVariable("c");
+    BooleanFormula q = bmgr.makeVariable("q");
+    // forall b. (b | exists c. (c & q))  <=>  q
+    BooleanFormula quantified = qmgr.forall(b, bmgr.or(b, qmgr.exists(c, bmgr.and(c, q))));
+
+    // b is bound by the outer and c by the inner quantifier, both must be renamed
+    BooleanFormula substituted = mgr.substitute(quantified, Map.of(q, bmgr.and(b, c)));
+
+    assertThatFreeVariablesAfterCaptureAvoidanceAre(substituted, "b", "c");
+
+    assumeSolvingOfQuantifiedFormulas();
+    assertThatFormula(substituted).isEquivalentTo(bmgr.and(b, c));
+  }
+
+  @Test
+  public void testSubstitutionAvoidsCaptureWithShadowedVariable()
+      throws SolverException, InterruptedException {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula q = bmgr.makeVariable("q");
+    // The inner quantifier binds b again and shadows the b of the outer quantifier:
+    // exists b. (b & forall b. (b | q))  <=>  q
+    BooleanFormula quantified = qmgr.exists(b, bmgr.and(b, qmgr.forall(b, bmgr.or(b, q))));
+
+    // Both quantifiers must rename their own variable b, and the renaming of the outer variable
+    // must not change the variable of the inner quantifier.
+    BooleanFormula substituted = mgr.substitute(quantified, Map.of(q, b));
+
+    assertThatFreeVariablesAfterCaptureAvoidanceAre(substituted, "b");
+
+    assumeSolvingOfQuantifiedFormulas();
+    assertThatFormula(substituted).isEquivalentTo(b);
+  }
+
+  @Test
+  public void testSubstitutionKeepsFormulaIfCapturingReplacementIsNotInserted() {
+    assumeQuantificationOverBooleanVariables();
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula p = bmgr.makeVariable("p");
+    BooleanFormula q = bmgr.makeVariable("q");
+    BooleanFormula quantified = qmgr.forall(b, bmgr.or(b, p));
+
+    // q does not occur in the quantified formula, thus there is no need to rename b
+    assertThat(mgr.substitute(quantified, Map.of(q, b))).isEqualTo(quantified);
+  }
+
+  // TODO: https://github.com/sosy-lab/java-smt/issues/472
+  //  Remove this assumption once Princess supports quantification over Boolean variables. With
+  //  that change, the visitor of Princess provides the original bound variables, and the TODO for
+  //  https://github.com/sosy-lab/java-smt/issues/760 in PrincessFormulaCreator can be removed,
+  //  because the solver-independent substitution respects bound variables.
+  private void assumeQuantificationOverBooleanVariables() {
+    assume()
+        .withMessage(
+            "Solver %s does not support quantification over Boolean variables", solverToUse())
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.PRINCESS);
+  }
+
+  /**
+   * Check the names of the free variables of a formula in which a quantifier binds a variable that
+   * has the same name as a free variable before substitution.
+   */
+  private void assertThatFreeVariablesAfterCaptureAvoidanceAre(
+      BooleanFormula pFormula, String... pNames) {
+    // TODO: https://github.com/sosy-lab/java-smt/issues/762
+    //  Z3 and CVC5 substitute correctly within the solver, which keeps the name of the bound
+    //  variable (the solver itself does not identify bound variables by name). However, the
+    //  visitors of JavaSMT for these solvers provide a bound variable as a free variable with the
+    //  same name, e.g., they provide "forall b. (b | b)" for the formula "forall b'. (b' | b)".
+    //  Then the free variable b can not be distinguished from the bound variable and is not found
+    //  as a free variable. This is a problem of these visitors and independent of the
+    //  substitution, thus we only check the result semantically for these solvers.
+    //  Check the free variables for all solvers once the visitors are fixed.
+    if (solverToUse() != Solvers.Z3
+        && solverToUse() != Solvers.Z3_WITH_INTERPOLATION
+        && solverToUse() != Solvers.CVC5) {
+      assertThat(mgr.extractVariables(pFormula).keySet()).containsExactlyElementsIn(pNames);
+    }
+  }
+
+  private void assumeSolvingOfQuantifiedFormulas() {
+    assume()
+        .withMessage("Yices2 quantifier support is very limited at the moment")
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.YICES2);
+  }
+
   private BooleanFormula forall(
       final IntegerFormula pVariable,
       final IntegerFormula pLowerBound,
