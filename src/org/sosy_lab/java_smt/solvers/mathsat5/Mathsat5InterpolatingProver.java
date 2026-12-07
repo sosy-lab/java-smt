@@ -43,6 +43,7 @@ class Mathsat5InterpolatingProver extends Mathsat5AbstractProver<Integer>
           "FP<->BV combination unsupported by the current configuration",
           "cur_eq unknown to the classifier",
           "unknown constraint in the ItpMapper",
+          "unknown constraint in LaHyp",
           "AB-mixed term not found in eq_itp map",
           "uncolored atom found in Array proof",
           "uncolorable Array proof",
