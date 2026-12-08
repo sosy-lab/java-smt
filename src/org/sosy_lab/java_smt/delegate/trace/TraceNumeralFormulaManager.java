@@ -149,7 +149,7 @@ abstract class TraceNumeralFormulaManager<
   public BooleanFormula distinct(List<ParamFormulaType> pNumbers) {
     return logger.logDef(
         getPrefix(),
-        "distinct(%s)".formatted(logger.toVariables(pNumbers)),
+        "distinct(ImmutableList.of(%s))".formatted(logger.toVariables(pNumbers)),
         () -> delegate.distinct(pNumbers));
   }
 

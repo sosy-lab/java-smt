@@ -1039,7 +1039,7 @@ def translate(prog: List[Definition]):
                 log(Def(stmt.variable, sortMap[stmt.variable], toExpr('+', conv(arg1), conv(arg2))))
 
             elif stmt.getCalls()[-1] == "distinct":
-                args = stmt.value[-1].args
+                args = stmt.value[-1].args[0]
                 sortMap[stmt.variable] = BooleanType()
                 if len(args) < 2:
                     log(Def(stmt.variable, sortMap[stmt.variable], toConst('true')))
