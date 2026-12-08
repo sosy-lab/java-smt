@@ -275,7 +275,7 @@ class TraceBitvectorFormulaManager implements BitvectorFormulaManager {
   public BitvectorFormula concat(BitvectorFormula prefix, BitvectorFormula suffix) {
     return logger.logDef(
         "mgr.getBitvectorFormulaManager()",
-        "concat(%s, %s)".formatted(logger.toVariable(prefix), logger.toVariable(prefix)),
+        "concat(%s, %s)".formatted(logger.toVariable(prefix), logger.toVariable(suffix)),
         () -> delegate.concat(prefix, suffix));
   }
 
