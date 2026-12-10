@@ -63,7 +63,7 @@ JavaSMT supports several SMT solvers (see [Getting Started](doc/Getting-started.
 
 | SMT Solver                                                              |      Linux x64      |     Linux arm64     |    Windows x64     |   Windows arm64    |                        MacOS x64                        |    MacOS arm64     | Description                                                                 |
 |-------------------------------------------------------------------------|:-------------------:|:-------------------:|:------------------:|:------------------:|:-------------------------------------------------------:|:------------------:|:----------------------------------------------------------------------------|
-| [Bitwuzla](https://bitwuzla.github.io/)                                 | :heavy_check_mark:² | :heavy_check_mark:² | :heavy_check_mark: |                    |                                                         |                    | a fast solver for bitvector logic                                           |
+| [Bitwuzla](https://bitwuzla.github.io/)                                 | :heavy_check_mark:³ | :heavy_check_mark:³ | :heavy_check_mark: |                    |                                                         |                    | a fast solver for bitvector logic                                           |
 | [Boolector](https://boolector.github.io/)                               | :heavy_check_mark:  |                     |                    |                    |                                                         |                    | a fast solver for bitvector logic, misses formula introspection, deprecated |
 | [CVC4](https://cvc4.github.io/)                                         | :heavy_check_mark:  |                     |                    |                    |                                                         |                    |                                                                             |
 | [CVC5](https://cvc5.github.io/)                                         | :heavy_check_mark:²  | :heavy_check_mark:²  | :heavy_check_mark:² | :heavy_check_mark:² |                   :heavy_check_mark:²                    | :heavy_check_mark:² |                                                                             |
@@ -90,7 +90,7 @@ available with Ubuntu 18.04 or later.
 
 ² Solver requires at least `GLIBC_2.29`/`GLIBCXX_3.4.26` or `GLIBC_2.34`/`GLIBCXX_3.4.29`,
 available with Ubuntu 22.04 or later.  
-³ Solver requires at least `GLIBC_2.38`/`GLIBCXX_3.4.31`,
+³ Solver requires at least `GLIBC_2.38`/`GLIBCXX_3.4.32`,
 available with Ubuntu 24.04 or later.  
 ⁴ We do not provide a signed solver library for macOS. The user needs to compile and sign it.
 
