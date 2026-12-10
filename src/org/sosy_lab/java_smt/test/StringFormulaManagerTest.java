@@ -883,14 +883,13 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assertEqual(smgr.toCodePoint(a), imgr.makeNumber('a'));
     assertEqual(smgr.toCodePoint(b), imgr.makeNumber('b'));
 
+    // string of length != 1 are invalid and return -1
     if (solver != Solvers.PRINCESS) {
-      // string of length != 1 are invalid and return -1
-      assertEqual(smgr.toCodePoint(ab), imgr.makeNumber(-1));
-      assertEqual(smgr.toCodePoint(empty), imgr.makeNumber(-1));
-    } else {
-      // In Princess the return value seems to be undefined
+      // FIXME: Princess returns 0 instead of -1
       // TODO Check whether this is fixed in the next Ostrich release:
       //  https://github.com/uuverifiers/ostrich/issues/122
+      assertEqual(smgr.toCodePoint(ab), imgr.makeNumber(-1));
+      assertEqual(smgr.toCodePoint(empty), imgr.makeNumber(-1));
     }
   }
 
