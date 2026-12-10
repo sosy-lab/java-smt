@@ -138,7 +138,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     // Test that Unicode characters are working
     assertEqual(smgr.length(smgr.makeString("Ξ")), imgr.makeNumber(1));
     if (solver != Solvers.PRINCESS) {
-      // Test with a character that is not in the BMP
+      // Test with a character that is not in the Basic Multilingual Plane
+      // Princess rejects String constants with such characters (surrogate pairs in Java), as
+      // code points above 0xFFFF are not supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       String str = Character.toString(0x200cb);
       assertEqual(smgr.length(smgr.makeString(str)), imgr.makeNumber(1));
     }
@@ -155,7 +158,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
                 model.evaluate(smgr.concat(makeStringEscaped("\\u{39E"), makeStringEscaped("}"))))
             .isEqualTo("\\u{39E}");
 
-        // Test with a character that is not in the BMP
+        // Test with a character that is not in the Basic Multilingual Plane
+        // Princess rejects String constants with such characters (surrogate pairs in Java), as
+        // code points above 0xFFFF are not supported.
+        // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
         if (solver != Solvers.PRINCESS) {
           String str = Character.toString(0x200cb);
           assertThat(model.evaluate(smgr.makeString(str))).isEqualTo(str);
@@ -208,7 +214,9 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assertThatFormula(smgr.in(smgr.makeString("頻"), regexAllChar)).isTautological();
     // Xiangqi Black Horse from Supplementary Multilingual Plane
     if (solver != Solvers.PRINCESS) {
-      // Princess does not support codepoint > 0xffff
+      // Princess rejects String constants with escape sequences above \\u{FFFF}, as code points
+      // above 0xFFFF are not supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       assertThatFormula(smgr.in(makeStringEscaped("\\u{1fa6a}"), regexAllChar)).isTautological();
     }
     // Combining characters are not matched as one character.
@@ -325,11 +333,13 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
       assertThatFormula(smgr.in(var, smgr.range('ꯍ', 'ꯎ'))).isSatisfiable();
     }
 
-    // And once more with Unicode characters that are not in the BMP:
+    // And once more with Unicode characters that are not in the Basic Multilingual Plane:
     // StringFormulaManager.range("𠃋","𠃋") should not be empty
     if (solver != Solvers.PRINCESS && solver != Solvers.CVC4) {
       // FIXME CVC4 only support ASCII characters for range()
-      // FIXME Princess can't handle surrogate pairs
+      // FIXME Princess can't handle surrogate pairs (= characters that are not in the Basic
+      //  Multilingual Plane) in String constants, as code points above 0xFFFF are not supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       assertThatFormula(smgr.in(var, smgr.range(smgr.makeString("𠃋"), smgr.makeString("𠃋"))))
           .isSatisfiable();
     }
@@ -1028,6 +1038,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assertEqual(smgr.length(u1), imgr.makeNumber(1));
 
     if (solverToUse() == Solvers.PRINCESS) {
+      // Princess rejects String constants with characters above \\u{FFFF}, given as escape
+      // sequence or as character (surrogate pair in Java), as code points above 0xFFFF are not
+      // supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       for (String invalidStr :
           ImmutableList.of(
               "\\u{10000}",

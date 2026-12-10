@@ -37,6 +37,11 @@ class PrincessStringFormulaManager
 
   @Override
   protected IExpression makeStringImpl(String value) {
+    // Princess only supports the Unicode characters U+0000 to U+FFFF (the Basic Multilingual
+    // Plane), i.e., code points above 0xFFFF are not supported. Java represents all other
+    // characters as surrogate pairs (two chars). Princess would handle each of them as two
+    // characters, i.e., as a String of length 2 instead of 1. Thus, we reject such Strings.
+    // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
     checkArgument(!containsSurrogatePair(value), "Princess does not support surrogate pairs.");
     return PrincessEnvironment.stringTheory.string2Term(value);
   }
