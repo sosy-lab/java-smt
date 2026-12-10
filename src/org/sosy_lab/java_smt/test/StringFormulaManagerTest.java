@@ -539,6 +539,8 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     // Princess returns a false model for the first check and hangs for the second
     // TODO Check whether this is fixed in the next Ostrich release:
     //  https://github.com/uuverifiers/ostrich/issues/121
+    //  According to the developers, the fix only removes the false model, and the first check
+    //  then runs into a timeout. So this test will likely have to stay disabled for Princess.
     assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     StringFormula var1 = smgr.makeVariable("0");
