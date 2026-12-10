@@ -10,6 +10,38 @@ SPDX-License-Identifier: Apache-2.0
 
 # JavaSMT ChangeLog
 
+## Changes since 7.0.0
+
+### Yices
+
+- Yices2 has the new options `solver.yices2.logic`, allowing the selection of a logic, and 
+  `solver.yices2.mode`, allowing the selection of the solving mode. Selecting a logic 
+  overrides `solver.yices2.solverType` and selects the backend solverType; MCSAT for `QF_FFA`, as 
+  well as all non-linear logics, and solverType DPLL(T) otherwise.
+  MCSAT without a logic only supports the mode `push-pop` and rejects other modes with an 
+  `InvalidConfigurationException`.
+  For `solver.yices2.solverType=dpllt`, the default mode is now `push-pop` instead of `interactive` 
+  (set `solver.yices2.mode=interactive` to restore it; MCSAT always used `push-pop` internally), 
+  and SAT checks now use the search parameters that Yices2 tunes for DPLL(T), which can change 
+  performance and model values.
+  When using DPLL(T), non-linear terms are now rejected with an `UnsupportedOperationException` when
+  they are created instead of when they are asserted, so that
+  `solver.nonLinearArithmetic=APPROXIMATE_FALLBACK` can approximate them with UFs.
+- Yices2 has the new option `solver.yices2.searchParameters` to set search parameters, e.g.,
+  `branching=theory,randomness=0`. They are applied on top of the search parameters that Yices2
+  tunes for the backend and logic.
+- Yices2 has the new option `solver.yices2.preprocessingOptions` to enable or disable preprocessing
+  options, e.g., `break-symmetries=true,var-elim=false`. They are applied on top of the defaults that
+  Yices2 selects for the logic and mode, and only affect DPLL(T), as MCSAT does not preprocess
+  assertions.
+
+### SMT Solver updates
+
+- Princess: updated to version `2026-05-20`. This Princess version is not binary compatible with
+  earlier versions: JavaSMT 7.0.0 and earlier do not work with Princess `2026-05-20`, and newer
+  JavaSMT versions do not work with older Princess versions.
+- Ostrich: updated to version `2.1`
+
 ## JavaSMT 7.0.0
 
 #### Note: Version 7 will be the last mayor release for Java 17. We will adopt Java 21 soon.

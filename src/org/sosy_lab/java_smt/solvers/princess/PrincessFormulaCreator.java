@@ -15,6 +15,7 @@ import static org.sosy_lab.java_smt.solvers.princess.PrincessEnvironment.toSeq;
 import static scala.collection.JavaConverters.asJava;
 import static scala.collection.JavaConverters.asJavaCollection;
 
+import ap.parser.CollectingVisitor;
 import ap.parser.IAtom;
 import ap.parser.IBinFormula;
 import ap.parser.IBinJunctor;
@@ -37,6 +38,7 @@ import ap.parser.ITerm;
 import ap.parser.ITermITE;
 import ap.parser.ITimes;
 import ap.parser.IVariable;
+import ap.terfor.ConstantTerm;
 import ap.terfor.preds.Predicate;
 import ap.theories.arrays.ExtArray;
 import ap.theories.bitvectors.ModuloArithmetic;
@@ -44,6 +46,7 @@ import ap.theories.nia.GroebnerMultiplication$;
 import ap.theories.rationals.Rationals;
 import ap.types.Sort;
 import ap.types.Sort$;
+import ap.types.Sort.MultipleValueBool$;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
@@ -188,10 +191,20 @@ class PrincessFormulaCreator
    */
   private final Table<Sort, Sort, Sort> arraySortCache = HashBasedTable.create();
 
-  /** This map keeps track of the bound/free variables created when visiting quantified terms. */
+  /**
+   * Princess uses de-Bruijn indices for bound variables and does not keep their names. This map
+   * provides the name of the original bound variable for quantified formulas that were created via
+   * our API, such that we can return the original variable when visiting the quantified formula.
+   */
   // TODO should we use a WeakHashMap?
   //  We do not cleanup in other places, too, and the number of quantified formulas is small.
-  private final Map<IFormula, String> boundVariableNames = new LinkedHashMap<>();
+  private final Map<IFormula, String> originalBoundVariableNames = new LinkedHashMap<>();
+
+  /**
+   * This map provides fresh names for the bound variables of quantified formulas that were not
+   * created via our API, e.g., parsed formulas or results of quantifier elimination.
+   */
+  private final Map<IFormula, String> freshBoundVariableNames = new LinkedHashMap<>();
 
   PrincessFormulaCreator(PrincessEnvironment pEnv) {
     super(
@@ -516,11 +529,14 @@ class PrincessFormulaCreator
     IFormula body = input.subformula();
 
     // Princess uses de-Bruijn indices, so we have index 0 here for the most outer quantified scope
-    IVariable boundVariable = input.sort().boundVariable(0);
-    String boundVariableName = getFreshVariableNameForBody(body);
+    Sort boundSort = input.sort();
+    String boundVariableName = getBoundVariableName(input);
 
-    // Currently, Princess supports only non-boolean bound variables, so we can cast to ITerm.
-    ITerm substitutionVariable = (ITerm) makeVariable(boundVariable.sort(), boundVariableName);
+    if (boundSort == MultipleValueBool$.MODULE$) {
+      return visitQuantifierWithBooleanVariable(visitor, f, quantifier, body, boundVariableName);
+    }
+
+    ITerm substitutionVariable = (ITerm) makeVariable(boundSort, boundVariableName);
 
     // substitute the bound variable with index 0 with a new variable, and un-shift the remaining
     // de-Bruijn indices, such that the next nested bound variable has index 0.
@@ -533,18 +549,117 @@ class PrincessFormulaCreator
         encapsulateBoolean(substitutedBody));
   }
 
+  /**
+   * Princess quantifiers only bind terms, thus a bound Boolean variable is a term b of sort
+   * MultipleValueBool that is used as (b = 0) in the body (see {@link
+   * PrincessQuantifiedFormulaManager#mkQuantifier}). We revert this encoding and provide a Boolean
+   * variable, i.e., a nullary predicate, and a body that uses this variable.
+   */
+  private <R> R visitQuantifierWithBooleanVariable(
+      FormulaVisitor<R> visitor,
+      BooleanFormula f,
+      Quantifier quantifier,
+      IFormula body,
+      String boundVariableName) {
+    IFormula booleanVariable = (IFormula) makeVariable(getBoolType(), boundVariableName);
+
+    // The constant is only used temporarily and never leaves this method,
+    // thus we do not register it as a variable in the environment.
+    ConstantTerm boundConstant = MultipleValueBool$.MODULE$.newConstant(boundVariableName);
+
+    // substitute the bound variable with index 0 with the constant, and un-shift the remaining
+    // de-Bruijn indices, such that the next nested bound variable has index 0.
+    IFormula bodyWithConstant =
+        IExpression.subst(body, asScalaList(new IConstant(boundConstant)), -1);
+
+    IFormula substitutedBody =
+        (IFormula)
+            new BooleanBoundConstantSubstitution(boundConstant, booleanVariable)
+                .visit(bodyWithConstant, null);
+
+    return visitor.visitQuantifier(
+        f,
+        quantifier,
+        ImmutableList.of(encapsulateBoolean(booleanVariable)),
+        encapsulateBoolean(substitutedBody));
+  }
+
+  /** Replaces each occurrence of (c = 0) for a constant c with a Boolean variable. */
+  private static final class BooleanBoundConstantSubstitution
+      extends CollectingVisitor<Void, IExpression> {
+
+    private final ConstantTerm constant;
+    private final IFormula booleanVariable;
+
+    BooleanBoundConstantSubstitution(ConstantTerm pConstant, IFormula pBooleanVariable) {
+      constant = pConstant;
+      booleanVariable = pBooleanVariable;
+    }
+
+    private boolean isConstant(IExpression expr) {
+      return expr instanceof IConstant iConstant && iConstant.c().equals(constant);
+    }
+
+    @Override
+    public PreVisitResult preVisit(IExpression expr, Void arg) {
+      if (expr instanceof IIntFormula iIntFormula
+          && iIntFormula.rel().equals(IIntRelation.EqZero())
+          && isConstant(iIntFormula.t())) {
+        return ShortCutResult().apply(booleanVariable);
+      }
+      if (isConstant(expr)) {
+        // TODO: https://github.com/sosy-lab/java-smt/issues/472
+        //  Princess' parser passes Boolean bound variables directly as function arguments, e.g.,
+        //  "(exists ((b Bool)) (= (f b) 1))" becomes "EX (f(_0) = 1)". We never build such terms
+        //  via our API, and can not represent them with a Boolean variable.
+        throw new UnsupportedOperationException(
+            "Princess uses a Boolean bound variable as term, which is not supported.");
+      }
+      return KeepArg();
+    }
+
+    @Override
+    public IExpression postVisit(
+        IExpression expr, Void arg, scala.collection.immutable.Seq<IExpression> subres) {
+      return expr.update(subres);
+    }
+  }
+
   private static scala.collection.immutable.List<ITerm> asScalaList(ITerm substitutionVariable) {
     return scala.collection.immutable.List$.MODULE$.empty().$colon$colon(substitutionVariable);
   }
 
   /**
-   * Get a fresh variable name for the given formula. We compute the same variable name for the same
-   * body, such that a user gets the same substituted body when visiting a quantified formulas
-   * several times.
+   * Remember the name of the original bound variable for a quantified formula with exactly one
+   * bound variable, i.e., the outermost quantifier of the given formula.
+   *
+   * <p>Princess does not distinguish alpha-equivalent formulas, e.g., "exists x. x > 0" and "exists
+   * z. z > 0" are identical. We keep the first name, such that visiting a quantified formula always
+   * returns the same bound variable. This is sound, as the original bound variable can not occur as
+   * free variable in the quantified formula.
    */
-  private String getFreshVariableNameForBody(IFormula body) {
-    return boundVariableNames.computeIfAbsent(
-        body, k -> "__JAVASMT__BOUND_VARIABLE_" + boundVariableNames.size());
+  // TODO: https://github.com/sosy-lab/java-smt/issues/760
+  //  As we return the original bound variable when visiting a quantified formula, a substitution
+  //  of this variable via FormulaManager#substitute also replaces its bound occurrences.
+  void registerBoundVariableName(IFormula quantified, String originalName) {
+    originalBoundVariableNames.putIfAbsent(quantified, originalName);
+  }
+
+  /**
+   * Get the name of the bound variable for the given quantified formula. This is the name of the
+   * original bound variable, if the formula was created via our API, and a fresh name otherwise. We
+   * compute the same variable name for the same quantified formula, such that a user gets the same
+   * substituted body when visiting a quantified formula several times. A fresh name depends on the
+   * whole quantified formula and not only on its body, because the same body can be bound with
+   * variables of different sorts.
+   */
+  private String getBoundVariableName(IQuantified quantified) {
+    String originalName = originalBoundVariableNames.get(quantified);
+    if (originalName != null) {
+      return originalName;
+    }
+    return freshBoundVariableNames.computeIfAbsent(
+        quantified, k -> "__JAVASMT__BOUND_VARIABLE_" + freshBoundVariableNames.size());
   }
 
   private boolean isBitvectorOperationWithAdditionalArgument(FunctionDeclarationKind kind) {

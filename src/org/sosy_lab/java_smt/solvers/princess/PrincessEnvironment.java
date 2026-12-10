@@ -319,6 +319,13 @@ class PrincessEnvironment {
       throw new IllegalArgumentException(nested);
     }
 
+    // TODO: https://github.com/sosy-lab/java-smt/issues/472
+    //  Princess' parser binds Boolean variables as terms of sort MultipleValueBool (0 is true,
+    //  every other value is false) and passes them directly as function arguments, e.g.,
+    //  "(exists ((b Bool)) (= (f b) 1))" becomes "EX (f(_0) = 1)". This is unsound, as _0 ranges
+    //  over all integers and f(2) differs from f(false): "(and (exists ((b Bool)) (= (f b) 1))
+    //  (not (= (f true) 1)) (not (= (f false) 1)))" is satisfiable in Princess. Rewriting such
+    //  arguments to ite(_0 = 0, 0, 1), as JavaSMT does for Boolean function arguments, fixes this.
     List<IFormula> asserts = asJava(parserResult._1());
     Map<IFunction, SMTFunctionType> ufs = asJava(parserResult._2());
     Map<ConstantTerm, SMTType> constants = asJava(parserResult._3());
