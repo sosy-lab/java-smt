@@ -909,9 +909,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
   public void testFromCodePointInRange() throws SolverException, InterruptedException {
     // Fails on Princess as
     // 1) Codepoints > 0xFFFF are not supported
+    //    TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
     // 2) str_to_code returns 0 for empty strings
-    // TODO Check whether this is fixed in the next Ostrich release:
-    //  https://github.com/uuverifiers/ostrich/issues/122
+    //    TODO Check whether this is fixed in the next Ostrich release:
+    //     https://github.com/uuverifiers/ostrich/issues/122
     assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     IntegerFormula cp = imgr.makeVariable("cp");
