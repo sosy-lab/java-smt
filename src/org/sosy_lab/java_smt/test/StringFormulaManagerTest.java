@@ -537,8 +537,8 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .that(solverToUse())
         .isNotEqualTo(Solvers.CVC5);
     // Princess returns a false model for the first check and hangs for the second
-    // TODO Report to the developers
-    // Reported here: https://github.com/uuverifiers/ostrich/issues/121
+    // TODO Check whether this is fixed in the next Ostrich release:
+    //  https://github.com/uuverifiers/ostrich/issues/121
     assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     StringFormula var1 = smgr.makeVariable("0");
@@ -886,8 +886,8 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
       assertEqual(smgr.toCodePoint(empty), imgr.makeNumber(-1));
     } else {
       // In Princess the return value seems to be undefined
-      // TODO Report to the developers
-      // Reported here: https://github.com/uuverifiers/ostrich/issues/122
+      // TODO Check whether this is fixed in the next Ostrich release:
+      //  https://github.com/uuverifiers/ostrich/issues/122
     }
   }
 
@@ -908,8 +908,8 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     // Fails on Princess as
     // 1) Codepoints > 0xFFFF are not supported
     // 2) str_to_code returns 0 for empty strings
-    // TODO Report to the developers
-    // Reported here: https://github.com/uuverifiers/ostrich/issues/122
+    // TODO Check whether this is fixed in the next Ostrich release:
+    //  https://github.com/uuverifiers/ostrich/issues/122
     assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     IntegerFormula cp = imgr.makeVariable("cp");
