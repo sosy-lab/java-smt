@@ -268,8 +268,10 @@ but in the normal system environment, where some testing can be applied by the d
 ### Publishing Bitwuzla
 
 We prefer to use our own Bitwuzla binaries and SWIG-based Java bindings.
-We prefer to build directly on Ubuntu 24.04, where CMake, SWIG, Meson, and the compilers are
-sufficiently up-to-date. Since version 0.10.0, Bitwuzla requires C++20 library features that are
+We prefer to build directly on Ubuntu 24.04, where CMake, Meson, and the compilers are
+sufficiently up-to-date. SWIG needs to be version 4.4.1, as the version of SWIG determines the
+generated bindings; our Docker image builds it from source, because Ubuntu 24.04 only provides
+SWIG 4.2.0. Since version 0.10.0, Bitwuzla requires C++20 library features that are
 missing in the MinGW (GCC 10) of Ubuntu 22.04, so the Windows library cannot be built there.
 As a consequence, the Linux libraries require at least `GLIBC_2.38` and `GLIBCXX_3.4.32`.
 For simple usage, we provide a Docker definition/environment under `/docker`,
