@@ -42,7 +42,7 @@ SPDX-License-Identifier: Apache-2.0
         </condition>
 
         <condition property="jdk.downloaded">
-            <available file="/dependencies/jdk21-windows-x64" type="dir"/>
+            <available file="/dependencies/jdk22-windows-x64" type="dir"/>
         </condition>
         <condition property="yices-java.downloaded">
             <available file="${yices2.buildDir}/yices2_java_bindings" type="dir"/>
@@ -192,12 +192,14 @@ SPDX-License-Identifier: Apache-2.0
         </exec>
     </target>
 
-    <target name="download-jdk21-windows" depends="build-initialize" unless="jdk.downloaded">
-        <!-- Download a more recent Jdk to avoid compile errors -->
-        <get src="https://download.oracle.com/java/21/archive/jdk-21.0.10_windows-x64_bin.zip" dest="/dependencies" verbose="true"/>
-        <unzip src="/dependencies/jdk-21.0.10_windows-x64_bin.zip" dest="/dependencies"/>
-        <delete file="/dependencies/jdk-21.0.10_windows-x64_bin.zip" failonerror="true"/>
-        <move file="/dependencies/jdk-21.0.10" tofile="/dependencies/jdk21-windows-x64" failonerror="true"/>
+    <target name="download-jdk22-windows" depends="build-initialize" unless="jdk.downloaded">
+        <!-- Download a more recent JDK to avoid compile errors: the Windows JNI headers of the
+             OpenJDK 17 from our Docker images (and of OpenJDK 21.0.2) still define jint as 'long'
+             instead of 'int'. Only the JNI headers of this JDK are used. -->
+        <get src="https://download.java.net/java/GA/jdk22.0.2/c9ecb94cd31b495da20a27d4581645e8/9/GPL/openjdk-22.0.2_windows-x64_bin.zip" dest="/dependencies" verbose="true"/>
+        <unzip src="/dependencies/openjdk-22.0.2_windows-x64_bin.zip" dest="/dependencies"/>
+        <delete file="/dependencies/openjdk-22.0.2_windows-x64_bin.zip" failonerror="true"/>
+        <move file="/dependencies/jdk-22.0.2" tofile="/dependencies/jdk22-windows-x64" failonerror="true"/>
     </target>
 
     <target name="download-yices2-java" depends="build-initialize" unless="yices-java.downloaded">
@@ -206,7 +208,7 @@ SPDX-License-Identifier: Apache-2.0
             <arg value="https://github.com/SRI-CSL/yices2_java_bindings.git"/>
         </exec>
     </target>
-    <target name="build-yices2-java" depends="build-yices2, download-jdk21-windows, download-yices2-java" unless="yices-java.installed">
+    <target name="build-yices2-java" depends="build-yices2, download-jdk22-windows, download-yices2-java" unless="yices-java.installed">
         <exec executable="git" dir="${yices2.buildDir}/yices2_java_bindings" failonerror="true">
             <arg value="apply"/>
             <arg value="${basedir}/lib/native/source/yices2/jni.patch"/>
@@ -225,7 +227,7 @@ SPDX-License-Identifier: Apache-2.0
         <!-- Windows build -->
         <exec executable="ant" dir="${yices2.buildDir}/yices2_java_bindings" failonerror="true">
             <env key="OS" value="win32"/>
-            <env key="JNI_PATH" value="/dependencies/jdk21-windows-x64/include"/>
+            <env key="JNI_PATH" value="/dependencies/jdk22-windows-x64/include"/>
             <env key="GMP_PATH" value="/dependencies/gmp-6.3.0/install/x64-windows"/>
             <env key="CUDD_PATH" value="${yices2.buildDir}/cudd/install/x64-windows"/>
             <env key="POLY_PATH" value="${yices2.buildDir}/libpoly/install/x64-windows"/>
