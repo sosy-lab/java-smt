@@ -355,8 +355,9 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     StringFormula lower = smgr.makeVariable("lower");
     if (solver != Solvers.PRINCESS && solver != Solvers.CVC4) {
       // FIXME CVC4 only supports String constants as bounds and will fail for variables
-      // FIXME Princess only supports singleton strings for re.range
-      // Reported here: https://github.com/uuverifiers/ostrich/issues/123
+      // FIXME Princess crashes if a bound of re.range is not a String constant
+      // TODO Check whether this is fixed in the next Ostrich release:
+      //  https://github.com/uuverifiers/ostrich/issues/123
       assertThatFormula(
               bmgr.and(
                   smgr.equal(lower, smgr.makeString("a")),

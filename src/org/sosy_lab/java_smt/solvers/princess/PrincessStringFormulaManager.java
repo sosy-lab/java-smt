@@ -172,6 +172,9 @@ class PrincessStringFormulaManager
     // Precondition: Both bounds must be single character Strings
     // Princess already checks that the lower bound is smaller than the upper bound and returns the
     // empty language otherwise.
+    // TODO Check whether the precondition can be removed with the next Ostrich release. Ostrich
+    //  plans to return the empty language for non-singleton bounds, as required by SMT-LIB:
+    //  https://github.com/uuverifiers/ostrich/issues/123
     ITerm one = new IIntLit(IdealInt.apply(1));
     IFormula cond =
         new IBinFormula(
