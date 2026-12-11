@@ -126,17 +126,6 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     return smgr.makeString(AbstractStringFormulaManager.unescapeUnicodeForSmtlib(pString));
   }
 
-  private void requireVariableStringLiterals() {
-    // FIXME: Remove once we've updated to Ostrich 2.0
-    // See https://github.com/uuverifiers/ostrich/issues/88
-    assume()
-        .withMessage(
-            "Princess currently requires at least one of the arguments to be a "
-                + "singleton string")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-  }
-
   // Tests
 
   @Test
@@ -149,7 +138,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     // Test that Unicode characters are working
     assertEqual(smgr.length(smgr.makeString("Ξ")), imgr.makeNumber(1));
     if (solver != Solvers.PRINCESS) {
-      // Test with a character that is not in the BMP
+      // Test with a character that is not in the Basic Multilingual Plane
+      // Princess rejects String constants with such characters (surrogate pairs in Java), as
+      // code points above 0xFFFF are not supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       String str = Character.toString(0x200cb);
       assertEqual(smgr.length(smgr.makeString(str)), imgr.makeNumber(1));
     }
@@ -157,11 +149,6 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testOutputUnescape() throws SolverException, InterruptedException {
-    // Princess does not (fully) support evaluating String formulas when the partial model is
-    // used. This has already been fixed upstream
-    // TODO Enable this test once we update Princess to the next version
-    assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
-
     // Test if Unicode escape sequences get properly converted back when reading from the model.
     try (ProverEnvironment prover = context.newProverEnvironment(ProverOptions.GENERATE_MODELS)) {
       assertThat(!prover.isUnsat()).isTrue();
@@ -171,7 +158,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
                 model.evaluate(smgr.concat(makeStringEscaped("\\u{39E"), makeStringEscaped("}"))))
             .isEqualTo("\\u{39E}");
 
-        // Test with a character that is not in the BMP
+        // Test with a character that is not in the Basic Multilingual Plane
+        // Princess rejects String constants with such characters (surrogate pairs in Java), as
+        // code points above 0xFFFF are not supported.
+        // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
         if (solver != Solvers.PRINCESS) {
           String str = Character.toString(0x200cb);
           assertThat(model.evaluate(smgr.makeString(str))).isEqualTo(str);
@@ -224,7 +214,9 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assertThatFormula(smgr.in(smgr.makeString("頻"), regexAllChar)).isTautological();
     // Xiangqi Black Horse from Supplementary Multilingual Plane
     if (solver != Solvers.PRINCESS) {
-      // Princess does not support codepoint > 0xffff
+      // Princess rejects String constants with escape sequences above \\u{FFFF}, as code points
+      // above 0xFFFF are not supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       assertThatFormula(smgr.in(makeStringEscaped("\\u{1fa6a}"), regexAllChar)).isTautological();
     }
     // Combining characters are not matched as one character.
@@ -341,11 +333,13 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
       assertThatFormula(smgr.in(var, smgr.range('ꯍ', 'ꯎ'))).isSatisfiable();
     }
 
-    // And once more with Unicode characters that are not in the BMP:
+    // And once more with Unicode characters that are not in the Basic Multilingual Plane:
     // StringFormulaManager.range("𠃋","𠃋") should not be empty
     if (solver != Solvers.PRINCESS && solver != Solvers.CVC4) {
       // FIXME CVC4 only support ASCII characters for range()
-      // FIXME Princess can't handle surrogate pairs
+      // FIXME Princess can't handle surrogate pairs (= characters that are not in the Basic
+      //  Multilingual Plane) in String constants, as code points above 0xFFFF are not supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       assertThatFormula(smgr.in(var, smgr.range(smgr.makeString("𠃋"), smgr.makeString("𠃋"))))
           .isSatisfiable();
     }
@@ -371,7 +365,9 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     StringFormula lower = smgr.makeVariable("lower");
     if (solver != Solvers.PRINCESS && solver != Solvers.CVC4) {
       // FIXME CVC4 only supports String constants as bounds and will fail for variables
-      // FIXME Princess will crash when using variables as bounds
+      // FIXME Princess crashes if a bound of re.range is not a String constant
+      // TODO Check whether this is fixed in the next Ostrich release:
+      //  https://github.com/uuverifiers/ostrich/issues/123
       assertThatFormula(
               bmgr.and(
                   smgr.equal(lower, smgr.makeString("a")),
@@ -551,8 +547,12 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .withMessage("Solver is quite slow for this example")
         .that(solverToUse())
         .isNotEqualTo(Solvers.CVC5);
-
-    requireVariableStringLiterals();
+    // Princess returns a false model for the first check and hangs for the second
+    // TODO Check whether this is fixed in the next Ostrich release:
+    //  https://github.com/uuverifiers/ostrich/issues/121
+    //  According to the developers, the fix only removes the false model, and the first check
+    //  then runs into a timeout. So this test will likely have to stay disabled for Princess.
+    assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     StringFormula var1 = smgr.makeVariable("0");
     StringFormula var2 = smgr.makeVariable("1");
@@ -890,18 +890,17 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testStringToCodePoint() throws SolverException, InterruptedException {
-    // TODO report to developers
-    assume()
-        .withMessage("Solver %s crashes", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     assertEqual(smgr.toCodePoint(a), imgr.makeNumber('a'));
     assertEqual(smgr.toCodePoint(b), imgr.makeNumber('b'));
 
     // string of length != 1 are invalid and return -1
-    assertEqual(smgr.toCodePoint(ab), imgr.makeNumber(-1));
-    assertEqual(smgr.toCodePoint(empty), imgr.makeNumber(-1));
+    if (solver != Solvers.PRINCESS) {
+      // FIXME: Princess returns 0 instead of -1
+      // TODO Check whether this is fixed in the next Ostrich release:
+      //  https://github.com/uuverifiers/ostrich/issues/122
+      assertEqual(smgr.toCodePoint(ab), imgr.makeNumber(-1));
+      assertEqual(smgr.toCodePoint(empty), imgr.makeNumber(-1));
+    }
   }
 
   @Test
@@ -918,11 +917,13 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testFromCodePointInRange() throws SolverException, InterruptedException {
-    // TODO report to developers
-    assume()
-        .withMessage("Solver %s crashes", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
+    // Fails on Princess as
+    // 1) Codepoints > 0xFFFF are not supported
+    //    TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
+    // 2) str_to_code returns 0 for empty strings
+    //    TODO Check whether this is fixed in the next Ostrich release:
+    //     https://github.com/uuverifiers/ostrich/issues/122
+    assume().that(solver).isNotEqualTo(Solvers.PRINCESS);
 
     IntegerFormula cp = imgr.makeVariable("cp");
     StringFormula str = smgr.fromCodePoint(cp);
@@ -1037,6 +1038,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assertEqual(smgr.length(u1), imgr.makeNumber(1));
 
     if (solverToUse() == Solvers.PRINCESS) {
+      // Princess rejects String constants with characters above \\u{FFFF}, given as escape
+      // sequence or as character (surrogate pair in Java), as code points above 0xFFFF are not
+      // supported.
+      // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
       for (String invalidStr :
           ImmutableList.of(
               "\\u{10000}",
@@ -1187,8 +1192,6 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testStringVariableContains() throws SolverException, InterruptedException {
-    requireVariableStringLiterals();
-
     StringFormula var1 = smgr.makeVariable("var1");
     StringFormula var2 = smgr.makeVariable("var2");
 
@@ -1234,8 +1237,6 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .withMessage("Solver %s runs endlessly on this task", solverToUse())
         .that(solverToUse())
         .isNotEqualTo(Solvers.Z3);
-
-    requireVariableStringLiterals();
 
     StringFormula var1 = smgr.makeVariable("var1");
     StringFormula var2 = smgr.makeVariable("var2");
@@ -1289,7 +1290,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testStringVariableIndexOf() throws SolverException, InterruptedException {
-    requireVariableStringLiterals();
+    assume()
+        .withMessage("Solver %s runs endlessly on this task", solverToUse())
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.PRINCESS);
 
     StringFormula var1 = smgr.makeVariable("var1");
     StringFormula var2 = smgr.makeVariable("var2");
@@ -1372,9 +1376,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assume()
         .withMessage("Solver %s runs endlessly on this task", solverToUse())
         .that(solverToUse())
-        .isNoneOf(Solvers.Z3, Solvers.CVC4);
-
-    requireVariableStringLiterals();
+        .isNoneOf(Solvers.Z3, Solvers.CVC4, Solvers.PRINCESS);
 
     StringFormula var1 = smgr.makeVariable("var1");
     StringFormula var2 = smgr.makeVariable("var2");
@@ -1458,9 +1460,6 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testStringVariablesSubstring() throws SolverException, InterruptedException {
-    // FIXME: Princess will timeout on this test
-    assume().that(solverToUse()).isNotEqualTo(Solvers.PRINCESS);
-
     StringFormula var1 = smgr.makeVariable("var1");
     StringFormula var2 = smgr.makeVariable("var2");
     IntegerFormula intVar1 = imgr.makeVariable("intVar1");
@@ -1540,7 +1539,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
 
   @Test
   public void testStringVariableReplaceSubstring() throws SolverException, InterruptedException {
-    requireVariableStringLiterals();
+    assume()
+        .withMessage("Solver %s runs out of stack on this task", solverToUse())
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.PRINCESS);
 
     // TODO: Z3 had a regression from Z3 4.13.4 to 4.14.0 in the first implication, running
     //  indefinitely. We fixed this by reordering the arguments of the AND expression in the left
@@ -1646,9 +1648,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assume()
         .withMessage("Solver %s runs endlessly on this task.", solverToUse())
         .that(solverToUse())
-        .isNoneOf(Solvers.CVC4, Solvers.Z3);
-
-    requireVariableStringLiterals();
+        .isNoneOf(Solvers.CVC4, Solvers.Z3, Solvers.PRINCESS);
 
     StringFormula original = smgr.makeVariable("original");
     StringFormula replacement = smgr.makeVariable("replacement");
@@ -1700,8 +1700,6 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .withMessage("Solver %s runs endlessly on this task.", solverToUse())
         .that(solverToUse())
         .isNoneOf(Solvers.Z3, Solvers.CVC5);
-
-    requireVariableStringLiterals();
 
     StringFormula var1 = smgr.makeVariable("var1");
     StringFormula var2 = smgr.makeVariable("var2");
@@ -1765,7 +1763,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .that(solverToUse())
         .isNotEqualTo(Solvers.Z3);
 
-    requireVariableStringLiterals();
+    assume()
+        .withMessage("Solver %s runs endlessly on this task", solverToUse())
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.PRINCESS);
 
     // 2 concats is the max number CVC4 supports without running endlessly
     for (int numOfConcats = 0; numOfConcats < 3; numOfConcats++) {
@@ -1800,8 +1801,10 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
         .withMessage("Solver %s does not support replaceAll()", solverToUse())
         .that(solverToUse())
         .isNotEqualTo(Solvers.Z3);
-
-    requireVariableStringLiterals();
+    assume()
+        .withMessage("Solver %s runs out of stack on this task", solverToUse())
+        .that(solverToUse())
+        .isNotEqualTo(Solvers.PRINCESS);
 
     // I couldn't find stronger constraints in the implication that don't run endlessly.....
     StringFormula original = smgr.makeVariable("original");
