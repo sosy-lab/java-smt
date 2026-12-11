@@ -430,24 +430,69 @@ would have to be changed, and the user would have to provide their own version o
 
 We provide a build script for Yices:
 ```shell
-ant publish-yices2 -Dyices2.version=2.8.0-prerelease
+ant publish-yices2 \
+    -Dyices2.version=2.8.0-prerelease \
+    -Dyices2.revision=yices-2.8.0 \
+    -Dyices2.java.revision=d906d0745db435647c483a603ae02415a476ecd9 \
+    -Dyices2.cudd.revision=f54f533303640afd5dbe47a05ebeabb3066f2a25 \
+    -Dyices2.libpoly.revision=c342ff1ad2f0cbcfc866b1ef024003ccc001add2
 ```
 
-The script will fetch all dependencies, download and compile Yices, and then build the JNI bindings
-that are needed to use the solver from Java
+The flags have the following meaning, and all of them are required:
+
+* `-Dyices2.version` is the version under which the binaries are published.
+  It is only a name and does not select what is built.
+* `-Dyices2.revision` selects the release of [Yices](https://github.com/SRI-CSL/yices2) that is
+  built. Use the Git tag of the release, e.g., `yices-2.8.0`.
+* `-Dyices2.java.revision` is the commit of the
+  [Java bindings for Yices](https://github.com/SRI-CSL/yices2_java_bindings) that is built.
+  The only release of the Java bindings is `v2.6.1` from 2020,
+  so the commit for a newer release of Yices can not be derived from the release of Yices.
+* `-Dyices2.cudd.revision` and `-Dyices2.libpoly.revision` are the commits of the dependencies
+  [CUDD](https://github.com/ivmai/cudd) and [LibPoly](https://github.com/SRI-CSL/libpoly)
+  that belong to the release of Yices. Yices 2.8.0 states them in two places:
+  * in the file `etc/README.source` in the sources of Yices, in the instructions for installing
+    LibPoly and CUDD ("The release uses LibPoly ... at ... and CUDD ... at ..."), and
+  * in the file `RELEASE-INPUTS` that is attached to the
+    [release of Yices on GitHub](https://github.com/SRI-CSL/yices2/releases),
+    in the lines `libpoly-commit` and `cudd-commit`.
+
+The script performs the following steps:
+
+1. It clones CUDD, LibPoly, Yices, and the Java bindings into the directory `downloads`,
+   and checks out the given revisions.
+2. It downloads a JDK for Windows into `/dependencies`, because its header files are required
+   for building the JNI library for Windows.
+3. It applies our patches from `lib/native/source/yices2` and builds everything for Linux x64 and
+   Windows x64. GMP is taken from `/dependencies` in the docker image.
+   Yices, CUDD, LibPoly, and GMP are linked statically into the JNI libraries.
+4. It copies the JNI libraries (`libyices2java.so` and `yices2java.dll`) and the JAR files of the
+   Java bindings (binary, sources, and Javadoc) into the directory `dist/yices` and publishes them
+   with the given version into the checkout of our Ivy repository in the directory `repository`.
+
+The downloads and builds of steps 1 to 3 are skipped if their result already exists.
+In particular, each of the four flags for a revision is only used as long as the corresponding
+directory (`downloads/yices2`, `downloads/yices2_java_bindings`, `downloads/cudd`, or
+`downloads/libpoly`) does not exist.
+To build another release, remove the downloaded sources first with `ant clean`.
 
 We provide additional `ant` targets for a more fine-grained build:
 
-* `ant build-yices2-java` will build all binaries, but not publish them
+* `ant build-yices2-java` will build all binaries, but not publish them.
+  It requires the four flags for the revisions.
 * `ant clean-yices2-java` will undo the last build step and delete the JNI bindings
 * `ant clean-yices2` will undo the last two build step and delete the Yices binaries and the JNI
   bindings
+* `ant clean` will also delete the directories `downloads/yices2`,
+  `downloads/yices2_java_bindings`, `downloads/cudd`, and `downloads/libpoly`,
+  i.e., the downloaded sources and everything that was built in them.
+  The JDK in `/dependencies` is kept.
 
 Changes can then be made to the downloaded source in `downloads` before publishing the binaries
 with `ant publish-yices2`. For instance, we could switch to a different branch for Yices:
 
 ``` shell
-ant build-yices2-java
+ant build-yices2-java -Dyices2.revision=... -Dyices2.java.revision=... -Dyices2.cudd.revision=... -Dyices2.libpoly.revision=...
 ant clean-yices2
 cd downloads/yices2
 git checkout my-branch
@@ -457,10 +502,10 @@ ant publish-yices2 -Dyices2.version=2.8.0-prerelease
 
 It's also possible to only download the dependencies:
 
-* `ant download-cudd`
-* `ant download-poly`
-* `ant download-yices2`
-* `ant download-yices2-java`
+* `ant download-cudd -Dyices2.cudd.revision=...`
+* `ant download-libpoly -Dyices2.libpoly.revision=...`
+* `ant download-yices2 -Dyices2.revision=...`
+* `ant download-yices2-java -Dyices2.java.revision=...`
 
 Changes can then be made to the downloaded source before publishing. Compared to the first
 method, this avoids the needless initial build

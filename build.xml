@@ -104,6 +104,11 @@ SPDX-License-Identifier: Apache-2.0
             <fileset dir="lib/native/source/libbitwuzla" includes="install-linux/ install-linux-x64/ install-linux-arm64/ install-windows/ install-windows-x64/ build/ doc/ *.so *.dll bitwuzla_wrap.o libbitwuzla.nopatch/"/>
             <fileset dir="lib/native/source/opensmt" includes="build/ doc/ install-linux-x64/ install-linux-arm64/ *.o *.so version.h"/>
         </delete>
+        <!-- Sources that were downloaded for building Yices2. -->
+        <delete dir="${yices2.buildDir}/cudd"/>
+        <delete dir="${yices2.buildDir}/libpoly"/>
+        <delete dir="${yices2.buildDir}/yices2"/>
+        <delete dir="${yices2.buildDir}/yices2_java_bindings"/>
     </target>
 
     <target name="build" depends="build-project, collect-options" description="Build"/>
