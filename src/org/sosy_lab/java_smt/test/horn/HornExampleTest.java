@@ -280,7 +280,7 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
   public void smt_small_unsat_model() throws Exception {
     var prover = solveSmtLib2("small_unsat", ProverOptions.GENERATE_MODELS);
 
-    prover.isUnsat();
+    assertTrue(prover.isUnsat());
     assertThrows(Exception.class, () -> prover.getModel());
   }
 
@@ -288,7 +288,7 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
   public void smt_small_sat_model() throws Exception {
     var prover = solveSmtLib2("small_sat", ProverOptions.GENERATE_MODELS);
 
-    prover.isUnsat();
+    assertFalse(prover.isUnsat());
     var model = prover.getModel().asList();
 
     assertEquals(1, model.size());
