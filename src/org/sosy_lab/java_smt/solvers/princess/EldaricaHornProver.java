@@ -139,7 +139,10 @@ public class EldaricaHornProver extends PrincessAbstractProver<Void>
 
   @Override
   public Model getModelImpl() throws SolverException {
-    Map<Predicate, IFormula> model = solve().left().get().apply();
+    var solution = solve();
+    Preconditions.checkState(
+        solution.isLeft(), "A model is only available if the Horn clauses are satisfiable.");
+    Map<Predicate, IFormula> model = solution.left().toOption().get().apply();
 
     return new EldaricaModel(JavaConverters.asJava(model), this, creator);
   }
