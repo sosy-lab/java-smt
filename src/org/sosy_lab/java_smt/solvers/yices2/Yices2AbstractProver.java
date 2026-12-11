@@ -67,6 +67,8 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
 
   protected final Deque<PersistentMap<Integer, Integer>> stack = new ArrayDeque<>();
 
+  protected final Yices2Parameters options;
+
   Yices2AbstractProver(
       Yices2FormulaCreator pCreator,
       Set<ProverOptions> pOptions,
@@ -75,8 +77,9 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       Yices2Parameters pSolverParameters) {
     super(pOptions, pBmgr, pShutdownNotifier);
     creator = pCreator;
-    curEnv = pSolverParameters.newContext();
+    options = pSolverParameters;
     searchParameters = newSearchParameters(pSolverParameters);
+    curEnv = newContext();
     stack.push(PathCopyingPersistentTreeMap.of());
   }
 
@@ -89,15 +92,19 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
     return true;
   }
 
-  private @Nullable Parameters newSearchParameters(Yices2Parameters options) {
-    if (options.parsedSearchParameters.isEmpty()) {
+  private @Nullable Parameters newSearchParameters(Yices2Parameters pOptions) {
+    if (pOptions.parsedSearchParameters.isEmpty()) {
       return null;
     }
     Parameters params = new Parameters();
     // Yices uses these defaults for a SAT check without parameters
     params.defaultsForContext(curEnv);
-    options.parsedSearchParameters.forEach(params::setParam);
+    pOptions.parsedSearchParameters.forEach(params::setParam);
     return params;
+  }
+
+  Context newContext() {
+    return options.newContext();
   }
 
   @SuppressWarnings("try")
