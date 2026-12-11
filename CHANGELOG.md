@@ -3,7 +3,7 @@ This file is part of JavaSMT,
 an API wrapper for a collection of SMT solvers:
 https://github.com/sosy-lab/java-smt
 
-SPDX-FileCopyrightText: 2024 Dirk Beyer <https://www.sosy-lab.org>
+SPDX-FileCopyrightText: 2026 Dirk Beyer <https://www.sosy-lab.org>
 
 SPDX-License-Identifier: Apache-2.0
 -->
@@ -11,6 +11,13 @@ SPDX-License-Identifier: Apache-2.0
 # JavaSMT ChangeLog
 
 ## Changes since 7.0.0
+
+### SMT Solver updates
+
+- Bitwuzla: updated to version `0.11.0-g38154763`. As a consequence, Bitwuzla now requires at least
+  `GLIBC_2.38` and `GLIBCXX_3.4.32` (e.g., Ubuntu 24.04).
+  Bitwuzla removed the option `PP_CONTRADICTING_ANDS`, so it is rejected with an
+  `InvalidConfigurationException` when given in `solver.bitwuzla.furtherOptions`.
 
 ### Yices
 
