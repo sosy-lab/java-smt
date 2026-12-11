@@ -242,7 +242,7 @@ public class PrincessHornConverter {
         return a.orSimplify(b);
       }
       if (bin.j().equals(IBinJunctor.Or())) {
-        return (f1.notSimplify().andSimplify(f2.notSimplify())).notSimplify();
+        return f1.notSimplify().andSimplify(f2.notSimplify()).notSimplify();
       }
       return new IBinFormula(bin.j(), f1, f2);
     }
