@@ -140,7 +140,23 @@ jobs:
           enableCrossOsArchive: true
 
       - name: Install Ant
+        if: matrix.arch == 'arm64'
         run: brew install ant
+
+      # Homebrew no longer supports macOS on Intel x86_64 and fails to install Ant there,
+      # so we use the binary release from Apache directly.
+      - name: Install Ant (without Homebrew)
+        if: matrix.arch == 'x64'
+        env:
+          ANT_VERSION: 1.10.18
+          ANT_SHA512: c510d744876d8da48dabc9495b023b6ec5284a0f18b40ee50d98ce099e791ca5c73e3cd4c80d3c90d3efc03f9620be43aad0a373ed47198284f7e3373e0db2c3
+        run: |
+          ANT_ARCHIVE="apache-ant-${ANT_VERSION}-bin.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$ANT_ARCHIVE" \
+            "https://archive.apache.org/dist/ant/binaries/$ANT_ARCHIVE"
+          echo "$ANT_SHA512  $RUNNER_TEMP/$ANT_ARCHIVE" | shasum -a 512 -c -
+          tar -xzf "$RUNNER_TEMP/$ANT_ARCHIVE" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/apache-ant-${ANT_VERSION}/bin" >> "$GITHUB_PATH"
 
       - name: Build dependencies
         run: ant build-dependencies
