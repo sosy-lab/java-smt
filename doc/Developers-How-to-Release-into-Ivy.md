@@ -28,7 +28,7 @@ make sure, it is tested sufficiently.
 This is one of the most critical steps in JavaSMT development.
 
 
-### Publishing Princess, Ostrich, and SMTInterpol
+### Publishing Princess, Ostrich, Eldarica, and SMTInterpol
 
 By default, Java-based solvers are copied over from Maven Central.
 Start with a clean and up-to-date SVN checkout of the [Ivy Repository](https://svn.sosy-lab.org/software/ivy)
@@ -40,6 +40,14 @@ Update Princess and Ostrich together, because each Ostrich release depends on a 
 ```bash
 ant install -Dorganisation=io.github.uuverifiers -Dmodule=princess_2.13 -Drevision=????-??-??
 ant install -Dorganisation=io.github.uuverifiers -Dmodule=ostrich_2.13 -Drevision=?.?
+```
+Each Eldarica release also depends on a specific Princess version
+(see the dependency on `princess_2.13` in its
+[POM on Maven Central](https://repo1.maven.org/maven2/io/github/uuverifiers/eldarica_2.13/)).
+Install Eldarica after that Princess version, and only update Princess in JavaSMT
+if a matching Eldarica release is available:
+```bash
+ant install -Dorganisation=io.github.uuverifiers -Dmodule=eldarica_2.13 -Drevision=?.?
 ```
 New releases of SMTInterpol are usually installed by the script `auto-update-from-maven.sh`
 in the Ivy repository. Manually, use:
@@ -55,6 +63,7 @@ because JavaSMT resolves its dependencies only from our Ivy repository:
 svn revert -R repository
 svn add $(svn status repository | awk '/^\?/ {print $2}')
 ```
+Before committing, check the licenses of all newly added modules (see below).
 Then add an entry with the current date and the executed `ant install` commands
 at the top of `Libraries.txt`, and commit it together with the new files:
 ```bash
@@ -62,6 +71,40 @@ svn commit Libraries.txt repository -m "publish version ????-??-?? of Princess a
 ```
 Finally, update the revisions in `lib/ivy.xml` of JavaSMT
 (for both the Ivy release and the Maven release of JavaSMT).
+Eldarica is only part of the configuration `runtime-eldarica`,
+which extends `runtime-princess` and adds just the JAR of Eldarica itself.
+
+#### Licenses of Java-based solvers and their dependencies
+
+We redistribute the copied files from our Ivy repository,
+so every newly added module needs a license that allows this.
+`ant install` takes the license from the POM of each module
+and writes it into the generated file `ivy-<revision>.xml`.
+List the licenses of all new modules before the commit:
+```bash
+grep -H -o '<license[^>]*>' $(svn status repository | awk '/ivy-.*\.xml$/ {print $2}')
+```
+- Do not commit a module under a license that forbids redistribution.
+  Modules under GPL or LGPL need to be discussed first,
+  because they must not end up in the configurations `runtime-*-without-gpl` of JavaSMT.
+- If the Ivy file of a new module contains no license, look up the license of that exact version
+  at the project itself and mention it in the entry in `Libraries.txt`.
+- Princess, Ostrich, and Eldarica are released under the 3-clause BSD license.
+  Eldarica's POM names it "BSD License 2.0" and links to the
+  [LICENSE file](https://github.com/uuverifiers/eldarica/blob/master/LICENSE) of the project,
+  and the JAR of Eldarica does not contain the license text.
+  Whoever bundles the JAR in a distribution has to ship that license text together with it.
+
+For Eldarica 2.3, `ant install` added the following modules that were not yet in our Ivy repository:
+
+| Module | License according to the generated Ivy file |
+|--------|---------------------------------------------|
+| `io.github.uuverifiers:eldarica_2.13:2.3`, `io.github.uuverifiers:eldarica-tplspec-parser_2.13:2.3` | "BSD License 2.0" (text is the 3-clause BSD license) |
+| `org.antlr:antlr:3.3`, `org.antlr:antlr-runtime:3.3` | none in the POM; ANTLR 3 states the BSD license at <https://www.antlr3.org/license.html> |
+| `org.scalactic:scalactic_2.13:3.2.17`, `org.scalatest:scalatest*:3.2.17` (15 modules, test dependency of Eldarica) | Apache-2.0 |
+| `org.scala-lang:scala-reflect:2.13.10`, `org.scala-lang.modules:scala-xml_2.13:2.1.0` | Apache-2.0 |
+
+JavaSMT itself only uses `eldarica_2.13` from this list.
 
 Potentially outdated:
 For manually uploading a Java-based solver to the [Ivy Repository][],
