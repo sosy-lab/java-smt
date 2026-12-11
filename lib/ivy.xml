@@ -182,7 +182,8 @@ SPDX-License-Identifier: Apache-2.0
 
         <!-- Eldarica (Horn solver based on Princess).
              Each Eldarica release depends on one specific Princess version, keep both in sync.
-             We only need the JAR of Eldarica itself (master), Princess comes from runtime-princess. -->
+             We only need the JAR of Eldarica itself (master), Princess comes from runtime-princess.
+             Eldarica's optional libraries Flata (LGPL) and NTS are not part of this JAR and must not be added here. -->
         <dependency org="io.github.uuverifiers" name="eldarica_2.13" rev="2.3" conf="runtime-eldarica->master; contrib->sources,javadoc"/>
 
         <!-- Solver Binaries -->
