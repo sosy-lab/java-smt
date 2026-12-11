@@ -15,6 +15,7 @@ import static org.sosy_lab.java_smt.api.FormulaType.StringType;
 
 import com.google.common.collect.ImmutableList;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -27,12 +28,14 @@ import org.sosy_lab.java_smt.api.BitvectorFormula;
 import org.sosy_lab.java_smt.api.BooleanFormula;
 import org.sosy_lab.java_smt.api.Formula;
 import org.sosy_lab.java_smt.api.FormulaType;
+import org.sosy_lab.java_smt.api.FunctionDeclaration;
 import org.sosy_lab.java_smt.api.NumeralFormula.IntegerFormula;
 import org.sosy_lab.java_smt.api.QuantifiedFormulaManager.Quantifier;
 import org.sosy_lab.java_smt.api.SolverException;
 import org.sosy_lab.java_smt.api.StringFormula;
 import org.sosy_lab.java_smt.api.Tactic;
 import org.sosy_lab.java_smt.api.visitors.DefaultFormulaVisitor;
+import org.sosy_lab.java_smt.api.visitors.TraversalProcess;
 
 @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "test code")
 public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
@@ -628,6 +631,161 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
   }
 
   @Test
+  public void testBooleanBoundVariable() throws SolverException, InterruptedException {
+    checkBooleanBoundVariable(false);
+  }
+
+  @Test
+  public void testBooleanBoundVariableElimination() throws SolverException, InterruptedException {
+    checkBooleanBoundVariable(true);
+  }
+
+  private void checkBooleanBoundVariable(boolean pEliminateQuantifiers)
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    BooleanFormula b = bmgr.makeVariable("b");
+    IntegerFormula xx = imgr.makeVariable("x");
+    BooleanFormula xIsPositive = imgr.greaterThan(xx, imgr.makeNumber(0));
+
+    // exists b. (b & x > 0)  <=>  x > 0
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        qmgr.exists(b, bmgr.and(b, xIsPositive)), xIsPositive, pEliminateQuantifiers);
+
+    // forall b. (b | x > 0)  <=>  x > 0
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        qmgr.forall(b, bmgr.or(b, xIsPositive)), xIsPositive, pEliminateQuantifiers);
+  }
+
+  @Test
+  public void testMixedBoundVariables() throws SolverException, InterruptedException {
+    checkMixedBoundVariables(false);
+  }
+
+  @Test
+  public void testMixedBoundVariablesElimination() throws SolverException, InterruptedException {
+    checkMixedBoundVariables(true);
+  }
+
+  private void checkMixedBoundVariables(boolean pEliminateQuantifiers)
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    BooleanFormula b = bmgr.makeVariable("b");
+    IntegerFormula xx = imgr.makeVariable("x");
+    IntegerFormula yy = imgr.makeVariable("y");
+    IntegerFormula zero = imgr.makeNumber(0);
+    // (b -> x > y) & (!b -> x < y)
+    BooleanFormula body =
+        bmgr.and(
+            bmgr.implication(b, imgr.greaterThan(xx, yy)),
+            bmgr.implication(bmgr.not(b), imgr.lessThan(xx, yy)));
+
+    for (List<Formula> vars :
+        ImmutableList.of(ImmutableList.<Formula>of(b, xx), ImmutableList.<Formula>of(xx, b))) {
+      // exists b, x. body  <=>  true
+      assertThatQuantifiedFormulaIsEquivalentTo(
+          qmgr.exists(vars, body), bmgr.makeTrue(), pEliminateQuantifiers);
+
+      // forall b, x. body  <=>  false
+      assertThatQuantifiedFormulaIsEquivalentTo(
+          qmgr.forall(vars, body), bmgr.makeFalse(), pEliminateQuantifiers);
+
+      // exists b, x. (body & (b <-> y < 0) & x = 0)  <=>  y != 0
+      assertThatQuantifiedFormulaIsEquivalentTo(
+          qmgr.exists(
+              vars,
+              bmgr.and(body, bmgr.equivalence(b, imgr.lessThan(yy, zero)), imgr.equal(xx, zero))),
+          bmgr.not(imgr.equal(yy, zero)),
+          pEliminateQuantifiers);
+    }
+  }
+
+  @Test
+  public void testNestedBooleanBoundVariables() throws SolverException, InterruptedException {
+    checkNestedBooleanBoundVariables(false);
+  }
+
+  @Test
+  public void testNestedBooleanBoundVariablesElimination()
+      throws SolverException, InterruptedException {
+    checkNestedBooleanBoundVariables(true);
+  }
+
+  private void checkNestedBooleanBoundVariables(boolean pEliminateQuantifiers)
+      throws SolverException, InterruptedException {
+    BooleanFormula b1 = bmgr.makeVariable("b1");
+    BooleanFormula b2 = bmgr.makeVariable("b2");
+    BooleanFormula b3 = bmgr.makeVariable("b3");
+
+    // forall b1. exists b2. (b1 xor b2)  <=>  true
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        qmgr.forall(b1, qmgr.exists(b2, bmgr.xor(b1, b2))), bmgr.makeTrue(), pEliminateQuantifiers);
+
+    // exists b2. forall b1. (b1 xor b2)  <=>  false
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        qmgr.exists(b2, qmgr.forall(b1, bmgr.xor(b1, b2))),
+        bmgr.makeFalse(),
+        pEliminateQuantifiers);
+
+    // The bound variable b2 is independent of the free variable b2:
+    // b2 & exists b2. (!b2 & b3)  <=>  b2 & b3
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        bmgr.and(b2, qmgr.exists(b2, bmgr.and(bmgr.not(b2), b3))),
+        bmgr.and(b2, b3),
+        pEliminateQuantifiers);
+  }
+
+  @Test
+  public void testBooleanBoundVariableAsFunctionArgument()
+      throws SolverException, InterruptedException {
+    checkBooleanBoundVariableAsFunctionArgument(false);
+  }
+
+  @Test
+  public void testBooleanBoundVariableAsFunctionArgumentElimination()
+      throws SolverException, InterruptedException {
+    checkBooleanBoundVariableAsFunctionArgument(true);
+  }
+
+  private void checkBooleanBoundVariableAsFunctionArgument(boolean pEliminateQuantifiers)
+      throws SolverException, InterruptedException {
+    requireIntegers();
+    BooleanFormula b = bmgr.makeVariable("b");
+    IntegerFormula one = imgr.makeNumber(1);
+    FunctionDeclaration<IntegerFormula> f =
+        fmgr.declareUF("f", FormulaType.IntegerType, FormulaType.BooleanType);
+    BooleanFormula fOfTrueIsOne = imgr.equal(fmgr.callUF(f, bmgr.makeTrue()), one);
+    BooleanFormula fOfFalseIsOne = imgr.equal(fmgr.callUF(f, bmgr.makeFalse()), one);
+    BooleanFormula fOfBIsOne = imgr.equal(fmgr.callUF(f, b), one);
+
+    // exists b. f(b) = 1  <=>  f(true) = 1 | f(false) = 1
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        qmgr.exists(b, fOfBIsOne), bmgr.or(fOfTrueIsOne, fOfFalseIsOne), pEliminateQuantifiers);
+
+    // forall b. f(b) = 1  <=>  f(true) = 1 & f(false) = 1
+    assertThatQuantifiedFormulaIsEquivalentTo(
+        qmgr.forall(b, fOfBIsOne), bmgr.and(fOfTrueIsOne, fOfFalseIsOne), pEliminateQuantifiers);
+  }
+
+  /**
+   * Check that the quantified formula is equivalent to the expected formula, either directly or
+   * after eliminating its quantifiers.
+   */
+  private void assertThatQuantifiedFormulaIsEquivalentTo(
+      BooleanFormula pQuantified, BooleanFormula pExpected, boolean pEliminateQuantifiers)
+      throws SolverException, InterruptedException {
+    if (pEliminateQuantifiers) {
+      requireQuantifierElimination();
+      assertThatFormula(qmgr.eliminateQuantifiers(pQuantified)).isEquivalentTo(pExpected);
+    } else {
+      assume()
+          .withMessage("Yices2 quantifier support is very limited at the moment")
+          .that(solverToUse())
+          .isNotEqualTo(Solvers.YICES2);
+      assertThatFormula(pQuantified).isEquivalentTo(pExpected);
+    }
+  }
+
+  @Test
   public void testQELight() throws InterruptedException, SolverException {
     requireIntegers();
     assume().that(solverToUse()).isEqualTo(Solvers.Z3);
@@ -668,11 +826,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionForallArray() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUpLIA();
     BooleanFormula forall = qmgr.forall(ImmutableList.of(x), a_at_x_eq_0);
 
@@ -685,11 +838,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionForallBoolean() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     BooleanFormula x1 = bmgr.makeVariable("x1");
     BooleanFormula y1 = bmgr.makeVariable("y1");
@@ -706,11 +854,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
   @Test
   public void testIntrospectionForallInteger() {
     requireIntegers();
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     IntegerFormula x1 = imgr.makeVariable("x1");
     IntegerFormula y1 = imgr.makeVariable("y1");
@@ -726,11 +869,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionExistsArray() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUpLIA();
     BooleanFormula exists = qmgr.exists(ImmutableList.of(x), a_at_x_eq_0);
 
@@ -743,11 +881,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testIntrospectionExistsBoolean() {
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     BooleanFormula x1 = bmgr.makeVariable("x1");
     BooleanFormula y1 = bmgr.makeVariable("y1");
@@ -764,11 +897,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
   @Test
   public void testIntrospectionExistsInteger() {
     requireIntegers();
-    assume()
-        .withMessage("Quantifier introspection in JavaSMT for Princess is currently not complete.")
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.PRINCESS);
-
     setUp();
     IntegerFormula x1 = imgr.makeVariable("x1");
     IntegerFormula y1 = imgr.makeVariable("y1");
@@ -780,6 +908,69 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
     assertThat(v.foundBoundVariables).containsExactly(x1);
     assertThat(mgr.extractVariables(v.foundBody))
         .containsExactlyEntriesIn(Map.of("x1", x1, "y1", y1));
+  }
+
+  @Test
+  public void testIntrospectionMultipleBooleanVariables() {
+    BooleanFormula b1 = bmgr.makeVariable("b1");
+    BooleanFormula b2 = bmgr.makeVariable("b2");
+    BooleanFormula b3 = bmgr.makeVariable("b3");
+    BooleanFormula body = bmgr.or(bmgr.xor(b1, b2), b3);
+
+    assertThat(collectBoundVariables(qmgr.exists(ImmutableList.of(b1, b2), body)))
+        .containsExactly(b1, b2);
+    assertThat(collectBoundVariables(qmgr.forall(ImmutableList.of(b2, b1), body)))
+        .containsExactly(b1, b2);
+    assertThat(collectBoundVariables(qmgr.exists(b1, qmgr.forall(b2, body))))
+        .containsExactly(b1, b2);
+
+    // b1 is bound twice and b3 is bound and free
+    assertThat(
+            collectBoundVariables(
+                bmgr.and(
+                    b3, qmgr.exists(b1, bmgr.and(b1, qmgr.forall(b1, qmgr.exists(b3, body)))))))
+        .containsExactly(b1, b1, b3);
+  }
+
+  @Test
+  public void testIntrospectionMixedVariables() {
+    requireIntegers();
+    BooleanFormula b1 = bmgr.makeVariable("b1");
+    BooleanFormula b2 = bmgr.makeVariable("b2");
+    IntegerFormula xx = imgr.makeVariable("x");
+    IntegerFormula yy = imgr.makeVariable("y");
+    BooleanFormula body = bmgr.or(bmgr.xor(b1, b2), imgr.lessThan(xx, yy));
+
+    assertThat(collectBoundVariables(qmgr.exists(ImmutableList.of(xx, b1), body)))
+        .containsExactly(xx, b1);
+    assertThat(collectBoundVariables(qmgr.forall(ImmutableList.of(b1, xx), body)))
+        .containsExactly(xx, b1);
+    assertThat(collectBoundVariables(qmgr.exists(ImmutableList.of(b1, xx, b2, yy), body)))
+        .containsExactly(xx, yy, b1, b2);
+  }
+
+  /** Collect the bound variables of all quantifiers in the given formula. */
+  private List<Formula> collectBoundVariables(BooleanFormula pFormula) {
+    List<Formula> boundVariables = new ArrayList<>();
+    mgr.visitRecursively(
+        pFormula,
+        new DefaultFormulaVisitor<>() {
+          @Override
+          protected TraversalProcess visitDefault(Formula pF) {
+            return TraversalProcess.CONTINUE;
+          }
+
+          @Override
+          public TraversalProcess visitQuantifier(
+              BooleanFormula pF,
+              Quantifier pQuantifier,
+              List<Formula> pBoundVariables,
+              BooleanFormula pBody) {
+            boundVariables.addAll(pBoundVariables);
+            return TraversalProcess.CONTINUE;
+          }
+        });
+    return boundVariables;
   }
 
   @Test
