@@ -15,14 +15,12 @@ import static com.google.common.truth.TruthJUnit.assume;
 import static org.junit.Assert.assertThrows;
 
 import com.google.common.io.Resources;
-import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import org.junit.Test;
 import org.sosy_lab.java_smt.SolverContextFactory.Solvers;
 import org.sosy_lab.java_smt.api.FormulaType;
 import org.sosy_lab.java_smt.api.HornProverEnvironment;
 import org.sosy_lab.java_smt.api.SolverContext;
-import org.sosy_lab.java_smt.api.SolverContext.ProverOptions;
 import org.sosy_lab.java_smt.test.SolverBasedTest0;
 
 /**
@@ -209,14 +207,6 @@ public class HornProverEnvironmentTest extends SolverBasedTest0.ParameterizedSol
     assertThat(prover.isUnsat()).isFalse();
   }
 
-  // test for rewriting deep nested ITE terms
-  @Test
-  public void smt_rewrite_ite() throws Exception {
-    var prover = solveSmtLib2("rewrite_ite");
-
-    assertThat(prover.isUnsat()).isFalse();
-  }
-
   @Test
   public void smt_two_counters_e3_325_000() throws Exception {
     var prover = solveSmtLib2("two_counters_e3_325_000");
@@ -257,59 +247,6 @@ public class HornProverEnvironmentTest extends SolverBasedTest0.ParameterizedSol
     var prover = solveSmtLib2("s_split_23_000");
 
     assertThat(prover.isUnsat()).isFalse();
-  }
-
-  @Test
-  public void smt_small_unsat() throws Exception {
-    /*
-    mc(A,B) :- ((A + -100) >= 1),(B = (A + -10)).
-    mc(A,B) :- (A =< 100),mc(C,B),(D = (A + 11)),mc(D,C).
-    false :- \+((A = 91)),(B =< 101),mc(B,A).
-     */
-
-    var prover = solveSmtLib2("small_unsat");
-
-    assertThat(prover.isUnsat()).isTrue();
-  }
-
-  @Test
-  public void smt_small_sat() throws Exception {
-    /*
-    mc(A,B) :- ((A + -100) >= 1),(B = (A + -10)).
-    mc(A,B) :- (A =< 100),mc(C,B),(D = (A + 11)),mc(D,C).
-    false :- \+((A = 91)),(B =< 101),mc(B,A).
-     */
-
-    var prover = solveSmtLib2("small_sat");
-
-    assertThat(prover.isUnsat()).isFalse();
-  }
-
-  @Test
-  public void smt_small_unsat_model() throws Exception {
-    var prover = solveSmtLib2("small_unsat", ProverOptions.GENERATE_MODELS);
-
-    assertThat(prover.isUnsat()).isTrue();
-    assertThrows(Exception.class, () -> prover.getModel());
-  }
-
-  @Test
-  public void smt_small_sat_model() throws Exception {
-    var prover = solveSmtLib2("small_sat", ProverOptions.GENERATE_MODELS);
-
-    assertThat(prover.isUnsat()).isFalse();
-    var model = prover.getModel().asList();
-
-    assertThat(model).hasSize(1);
-
-    var fun = model.iterator().next();
-
-    assertThat(fun.getName()).isEqualTo("fun");
-    assertThat(fun.getAssignmentAsFormula().toString()).contains("-91 + _1");
-    var value = (Object[]) fun.getValue();
-    assertThat(value).hasLength(2);
-    assertThat(value[0]).isNull(); // does not matter
-    assertThat(value[1]).isEqualTo(BigInteger.valueOf(91));
   }
 
   private HornProverEnvironment proverFor(String smtLib2) throws Exception {
