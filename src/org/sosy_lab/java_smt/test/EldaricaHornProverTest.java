@@ -11,6 +11,7 @@
 package org.sosy_lab.java_smt.test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import ap.basetypes.IdealInt;
 import ap.parser.IAtom;
@@ -30,10 +31,11 @@ import ap.terfor.preds.Predicate;
 import ap.types.MonoSortedIFunction;
 import ap.types.Sort;
 import ap.types.Sort.Integer$;
-import com.google.j2objc.annotations.Property.Suppress;
 import java.util.Arrays;
+import lazabs.horn.bottomup.HornClauses;
+import lazabs.horn.bottomup.HornClauses.Clause;
 import org.junit.Test;
-import org.sosy_lab.java_smt.solvers.princess.eldarica.PrincessHornConverter;
+import org.sosy_lab.java_smt.solvers.princess.eldarica.PrincessHornClausifier;
 import scala.collection.immutable.Seq;
 import scala.collection.immutable.Seq$;
 import scala.collection.immutable.Set;
@@ -58,6 +60,12 @@ public class EldaricaHornProverTest {
     return CollectionConverters.asScala(Arrays.asList(values)).toSeq();
   }
 
+  /** Convert a formula that is expected to consist of exactly one Horn clause. */
+  private Clause toClause(IFormula input) {
+    var clauses = new PrincessHornClausifier().toClauses(input);
+    assertThat(clauses).hasSize(1);
+    return clauses.get(0);
+  }
 
   @Test
   public void headWithoutBody() {
@@ -66,7 +74,7 @@ public class EldaricaHornProverTest {
     IFormula input = a;
 
 
-    var clause = new PrincessHornConverter().toClause(input);
+    var clause = toClause(input);
 
     assertThat(clause.head()).isEqualTo(a);
     assertThat(clause.body().toSet()).isEqualTo(set());
@@ -83,7 +91,7 @@ public class EldaricaHornProverTest {
         new IBinFormula(IBinJunctor.And(), b, c), d)), a);
 
 
-    var clause = new PrincessHornConverter().toClause(input);
+    var clause = toClause(input);
 
     assertThat(clause.head()).isEqualTo(a);
     assertThat(clause.body().toSet()).isEqualTo(set(b, c, d));
@@ -98,7 +106,7 @@ public class EldaricaHornProverTest {
     IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(b), a);
 
 
-    var clause = new PrincessHornConverter().toClause(input);
+    var clause = toClause(input);
 
     assertThat(clause.head()).isEqualTo(a);
     assertThat(clause.body().toSet()).isEqualTo(set(b));
@@ -113,7 +121,7 @@ public class EldaricaHornProverTest {
     IFormula f0 = new IIntFormula(IIntRelation.EqZero(), f);
 
 
-    var clause = new PrincessHornConverter().toClause(f0);
+    var clause = toClause(f0);
 
     assertThat(clause.head().toString()).isEqualTo(new IAtom(new Predicate("f", 1), args).toString());
     assertThat(clause.body().toSet()).isEqualTo(set());
@@ -133,7 +141,7 @@ public class EldaricaHornProverTest {
     IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(h0), f0);
 
 
-    var clause = new PrincessHornConverter().toClause(input);
+    var clause = toClause(input);
 
     assertThat(clause.head().toString()).isEqualTo(new IAtom(new Predicate("f", 1), args).toString());
     assertThat(clause.body().toSet().toString()).isEqualTo(set(new IAtom(new Predicate("h", 1),
@@ -157,7 +165,7 @@ public class EldaricaHornProverTest {
         constraint, body)), a);
 
 
-    var clause = new PrincessHornConverter().toClause(input);
+    var clause = toClause(input);
 
     assertThat(clause.head()).isEqualTo(a);
     assertThat(clause.body().toSet()).isEqualTo(set(b, c));
@@ -176,12 +184,49 @@ public class EldaricaHornProverTest {
     IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(constraint), a);
 
 
-    var clause = new PrincessHornConverter().toClause(input);
+    var clause = toClause(input);
 
     assertThat(clause.head()).isEqualTo(a);
     assertThat(clause.body().toSet()).isEqualTo(set());
     assertThat(clause.constraint()).isEqualTo(constraint);
   }
 
-  // TODO: no head
+  @Test
+  public void bodyWithoutHead() {
+    var b = atom("b");
+
+    var clause = toClause(new INot(b));
+
+    assertThat(clause.head().pred()).isEqualTo(HornClauses.FALSE());
+    assertThat(clause.body().toSet()).isEqualTo(set(b));
+  }
+
+  @Test
+  public void conjunctionOfClauses() {
+    var a = atom("a");
+    var b = atom("b");
+    var c = atom("c");
+
+    IFormula input =
+        new IBinFormula(
+            IBinJunctor.And(),
+            new IBinFormula(IBinJunctor.Or(), new INot(b), a),
+            new IBinFormula(IBinJunctor.Or(), new INot(a), c));
+
+    var clauses = new PrincessHornClausifier().toClauses(input);
+
+    assertThat(clauses).hasSize(2);
+    assertThat(clauses.get(0).head()).isEqualTo(a);
+    assertThat(clauses.get(0).body().toSet()).isEqualTo(set(b));
+    assertThat(clauses.get(1).head()).isEqualTo(c);
+    assertThat(clauses.get(1).body().toSet()).isEqualTo(set(a));
+  }
+
+  @Test
+  public void multipleHeadsAreRejected() {
+    IFormula input = new IBinFormula(IBinJunctor.Or(), atom("a"), atom("b"));
+
+    assertThrows(
+        IllegalArgumentException.class, () -> new PrincessHornClausifier().toClauses(input));
+  }
 }

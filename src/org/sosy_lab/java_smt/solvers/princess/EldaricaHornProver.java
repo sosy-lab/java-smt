@@ -35,7 +35,7 @@ import org.sosy_lab.java_smt.api.HornProverEnvironment;
 import org.sosy_lab.java_smt.api.Model;
 import org.sosy_lab.java_smt.api.SolverContext.ProverOptions;
 import org.sosy_lab.java_smt.api.SolverException;
-import org.sosy_lab.java_smt.solvers.princess.eldarica.PrincessHornConverter;
+import org.sosy_lab.java_smt.solvers.princess.eldarica.PrincessHornClausifier;
 import scala.Console$;
 import scala.Function0;
 import scala.collection.JavaConverters;
@@ -46,7 +46,7 @@ import scala.util.Either;
 public class EldaricaHornProver extends PrincessAbstractProver<Void>
     implements HornProverEnvironment {
   private final ArrayList<Clause> clauses = new ArrayList<>();
-  private final PrincessHornConverter converter = new PrincessHornConverter();
+  private final PrincessHornClausifier clausifier = new PrincessHornClausifier();
 
   @Nullable
   private Either<Function0<Map<Predicate, IFormula>>, Function0<Dag<IAtom>>> result = null;
@@ -82,16 +82,7 @@ public class EldaricaHornProver extends PrincessAbstractProver<Void>
 
     final IFormula formula = (IFormula) mgr.extractInfo(constraint);
 
-    if (formula.isFalse()) {
-      throw new RuntimeException("TODO: handle false");
-    }
-    if (formula.isTrue()) {
-      return null;
-    }
-
-    var clause = converter.toClause(formula);
-
-    this.clauses.add(clause);
+    this.clauses.addAll(clausifier.toClauses(formula));
 
     return null;
   }

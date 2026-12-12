@@ -173,10 +173,6 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
 
   @Test
   public void smt_38_c_000() throws Exception {
-    assume()
-        .withMessage("Eldarica: existential quantifiers inside clauses are not supported yet")
-        .that(solver)
-        .isNotEqualTo(Solvers.PRINCESS);
     var prover = solveSmtLib2("38.c_000");
 
     assertFalse(prover.isUnsat());
@@ -185,8 +181,10 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
   // test for ex quantifier inside formula
   @Test
   public void smt_s_split_09_000() throws Exception {
+    // TODO Eldarica (also when executed directly) does not terminate within several minutes.
+    //  Find options for Eldarica that solve this task, or replace the task.
     assume()
-        .withMessage("Eldarica: existential quantifiers inside clauses are not supported yet")
+        .withMessage("Eldarica does not solve this task within reasonable time")
         .that(solver)
         .isNotEqualTo(Solvers.PRINCESS);
     var prover = solveSmtLib2("s_split_09_000");
@@ -198,10 +196,6 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
   // test for rewriting equation ITE terms and epsilon terms
   @Test
   public void smt_s_split_18_000() throws Exception {
-    assume()
-        .withMessage("Eldarica: existential quantifiers inside clauses are not supported yet")
-        .that(solver)
-        .isNotEqualTo(Solvers.PRINCESS);
     var prover = solveSmtLib2("s_split_18_000");
 
     assertFalse(prover.isUnsat());
@@ -310,6 +304,61 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
     assertEquals(2, value.length);
     assertNull(value[0]); // does not matter
     assertEquals(BigInteger.valueOf(91), value[1]);
+  }
+
+  private HornProverEnvironment proverFor(String smtLib2) throws Exception {
+    requireHorn();
+    var prover = context.newHornProverEnvironment();
+    for (var constraint : context.getFormulaManager().parseAll(smtLib2)) {
+      prover.addConstraint(constraint);
+    }
+    return prover;
+  }
+
+  @Test
+  public void booleanVariablesAsPredicates() throws Exception {
+    var prover =
+        proverFor(
+            "(declare-fun p () Bool)(declare-fun q () Bool)"
+                + "(assert (=> q p))"
+                + "(assert (=> p false))");
+
+    assertFalse(prover.isUnsat());
+  }
+
+  @Test
+  public void severalClausesInOneConstraint() throws Exception {
+    var prover =
+        proverFor(
+            "(declare-fun P (Int) Bool)(declare-fun Q (Int) Bool)"
+                + "(assert (and (P 1)"
+                + "  (forall ((x Int)) (=> (P x) (Q x)))"
+                + "  (forall ((x Int)) (or (not (P x)) (not (Q x))))))");
+
+    assertTrue(prover.isUnsat());
+  }
+
+  @Test
+  public void disjunctionInBody() throws Exception {
+    var prover =
+        proverFor(
+            "(declare-fun P (Int) Bool)(declare-fun Q (Int) Bool)(declare-fun R (Int) Bool)"
+                + "(assert (Q 1))"
+                + "(assert (forall ((x Int)) (=> (or (P x) (Q x)) (R x))))"
+                + "(assert (forall ((x Int)) (=> (R x) false)))");
+
+    assertTrue(prover.isUnsat());
+  }
+
+  @Test
+  public void nonHornClauseIsRejected() {
+    requireHorn(); // outside of assertThrows, such that other solvers are skipped
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            proverFor(
+                "(declare-fun P (Int) Bool)(declare-fun Q (Int) Bool)"
+                    + "(assert (forall ((x Int)) (or (P x) (Q x))))"));
   }
 
   @SuppressWarnings("varargs")
