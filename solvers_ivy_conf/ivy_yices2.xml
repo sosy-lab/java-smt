@@ -15,9 +15,15 @@ SPDX-License-Identifier: Apache-2.0
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://ant.apache.org/ivy/schemas/ivy.xsd">
     <info organisation="org.sosy_lab" module="javasmt-solver-yices2">
-        <license name="GNU GPLv3" url="https://github.com/SRI-CSL/yices2/blob/master/LICENSE.txt"/>
+        <license name="BSD 3-Clause License (Yices2)" url="https://opensource.org/licenses/BSD-3-Clause"/>
+        <license name="Apache License, Version 2.0 (JavaSMT)" url="https://www.apache.org/licenses/LICENSE-2.0.txt"/>
+        <license name="MIT License (Java bindings for Yices2)" url="https://opensource.org/licenses/MIT"/>
+        <license name="BSD 3-Clause License (CUDD)" url="https://opensource.org/licenses/BSD-3-Clause"/>
+        <license name="GNU LGPL v3 or later (LibPoly)" url="https://www.gnu.org/licenses/lgpl-3.0.html"/>
+        <license name="GNU LGPL v3 or later, or GNU GPL v2 or later (GMP)" url="https://gmplib.org/manual/Copying.html"/>
         <description>
-            Yices2 solver and the JavaSMT JNI wrapper.
+            Yices2 solver and its Java bindings.
+            The native library also contains needed dependencies in CUDD, LibPoly, and GMP.
         </description>
     </info>
 

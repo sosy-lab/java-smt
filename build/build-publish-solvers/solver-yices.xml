@@ -306,6 +306,35 @@ SPDX-License-Identifier: Apache-2.0
             <env key="CXXFLAGS" value="-DNOYICES_DLL"/>
             <arg value="install"/>
         </exec>
+        <!-- Licensing:
+             The JNI libraries libyices2java.so and yices2java.dll statically link
+             Yices2, CUDD, LibPoly, and GMP:
+              - Yices2 is licensed under BSD-3-Clause since version 2.8.0 (LICENSE.txt).
+                The file etc/NOTICES of Yices2 describes the third-party material in Yices2.
+              - The Java bindings for Yices2 are licensed under MIT (LICENSE.txt).
+              - Our patches for Yices2 and its Java bindings in lib/native/source/yices2
+                are part of JavaSMT and licensed under Apache-2.0 OR MIT.
+              - CUDD is licensed under BSD-3-Clause (LICENSE).
+              - LibPoly is licensed under LGPL-3.0-or-later (LICENCE and the headers of its sources).
+              - GMP is licensed under LGPL-3.0-or-later OR GPL-2.0-or-later:
+                https://gmplib.org/manual/Copying.html
+             All parts stay under their licenses, so the license metadata in
+             solvers_ivy_conf/ivy_yices2.xml and solvers_maven_conf/maven_yices2_pom_template.xml
+             lists the licenses of all parts of the libraries,
+             and we add the license texts and notices of all parts to yices.jar.
+        -->
+        <jar destfile="${yices2.buildDir}/yices2_java_bindings/dist/lib/yices.jar" update="true">
+            <zipfileset dir="${yices2.buildDir}/yices2" prefix="META-INF/licenses/yices2"
+                includes="LICENSE.txt etc/NOTICES LICENSES/"/>
+            <zipfileset dir="${yices2.buildDir}/yices2_java_bindings" prefix="META-INF/licenses/yices2_java_bindings"
+                includes="LICENSE.txt"/>
+            <zipfileset dir="${yices2.buildDir}/cudd" prefix="META-INF/licenses/cudd"
+                includes="LICENSE"/>
+            <zipfileset dir="${yices2.buildDir}/libpoly" prefix="META-INF/licenses/libpoly"
+                includes="LICENCE"/>
+            <zipfileset dir="/dependencies/gmp-6.3.0" prefix="META-INF/licenses/gmp"
+                includes="COPYING COPYING.LESSERv3 COPYINGv2 COPYINGv3"/>
+        </jar>
     </target>
     <target name="clean-yices2-java" depends="build-initialize" if="yices-java.installed">
         <exec executable="ant" dir="${yices2.buildDir}/yices2_java_bindings" failonerror="true">

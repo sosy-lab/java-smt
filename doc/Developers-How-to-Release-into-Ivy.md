@@ -474,6 +474,8 @@ The script performs the following steps:
 3. It applies our patches from `lib/native/source/yices2` and builds everything for Linux x64 and
    Windows x64. GMP is taken from `/dependencies` in the docker image.
    Yices, CUDD, LibPoly, and GMP are linked statically into the JNI libraries.
+   The license texts and notices of all of them and of the Java bindings are added to `yices.jar`
+   in the directory `META-INF/licenses`.
    A build step is skipped if its result already exists.
 4. It copies the JNI libraries (`libyices2java.so` and `yices2java.dll`) and the JAR files of the
    Java bindings (binary, sources, and Javadoc) into the directory `dist/yices` and publishes them
