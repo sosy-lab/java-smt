@@ -25,7 +25,21 @@ import org.sosy_lab.java_smt.api.SolverContext;
 import org.sosy_lab.java_smt.api.SolverContext.ProverOptions;
 import org.sosy_lab.java_smt.test.SolverBasedTest0;
 
-public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
+/**
+ * Tests for {@link HornProverEnvironment}. Most tests only check the result of {@link
+ * HornProverEnvironment#isUnsat()} for a fixed set of Horn clauses.
+ */
+// TODO Missing tests:
+//  - push and pop, including constraints that are removed with pop
+//  - adding constraints after a result was computed, and repeated calls of isUnsat
+//  - shutdown requests before and during isUnsat
+//  - close, and the usage of a prover after close
+//  - unsat cores and assumptions (currently UnsupportedOperationException)
+//  - models: evaluation of formulas, and a check of the model that does not depend on the
+//    textual representation of the solution of Eldarica
+//  - the delegates for logging, statistics, synchronization, tracing, and debugging
+//  - Horn clauses that are created via the API and use quantifiers
+public class HornProverEnvironmentTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
 
   @Test
   public void hornJavaSMT() throws Exception {
@@ -123,7 +137,8 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
     requireHorn();
     var input =
         Resources.toString(
-            Resources.getResource(HornExampleTest.class, file + ".smt2"), StandardCharsets.UTF_8);
+            Resources.getResource(HornProverEnvironmentTest.class, file + ".smt2"),
+            StandardCharsets.UTF_8);
 
     var formula = context.getFormulaManager();
     var constraints = formula.parseAll(input);
