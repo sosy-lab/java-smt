@@ -80,13 +80,11 @@ public abstract class AbstractSolverContext implements SolverContext {
       Set<ProverOptions> pSet);
 
   @Override
-  public final HornProverEnvironment newHornProverEnvironment(
-      ProverOptions... options) {
+  public final HornProverEnvironment newHornProverEnvironment(ProverOptions... options) {
     return newHornProverEnvironment0(toSet(options));
   }
 
-  protected HornProverEnvironment newHornProverEnvironment0(
-      Set<ProverOptions> pSet) {
+  protected HornProverEnvironment newHornProverEnvironment0(Set<ProverOptions> pSet) {
     // TODO: Fallback to normal ProverEnvironment?
     throw new UnsupportedOperationException("Solver does not support horn clauses");
   }

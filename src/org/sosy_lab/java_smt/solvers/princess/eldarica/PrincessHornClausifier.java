@@ -132,8 +132,7 @@ public final class PrincessHornClausifier {
     if (constants.isEmpty()) {
       return matrix;
     }
-    return IExpression$.MODULE$.subst(
-        matrix, CollectionConverters.asScala(constants).toList(), 0);
+    return IExpression$.MODULE$.subst(matrix, CollectionConverters.asScala(constants).toList(), 0);
   }
 
   /**

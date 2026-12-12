@@ -13,8 +13,7 @@ import org.sosy_lab.java_smt.api.HornProverEnvironment;
 class DebuggingHornProverEnvironment extends DebuggingBasicProverEnvironment<Void>
     implements HornProverEnvironment {
 
-  DebuggingHornProverEnvironment(
-      HornProverEnvironment pDelegate, DebuggingAssertions pDebugging) {
+  DebuggingHornProverEnvironment(HornProverEnvironment pDelegate, DebuggingAssertions pDebugging) {
     super(pDelegate, pDebugging);
   }
 }

@@ -13,8 +13,7 @@ import org.sosy_lab.java_smt.api.HornProverEnvironment;
 import org.sosy_lab.java_smt.api.SolverContext;
 
 class SynchronizedHornProverEnvironmentWithContext
-    extends SynchronizedBasicProverEnvironmentWithContext<Void>
-    implements HornProverEnvironment {
+    extends SynchronizedBasicProverEnvironmentWithContext<Void> implements HornProverEnvironment {
 
   SynchronizedHornProverEnvironmentWithContext(
       HornProverEnvironment pDelegate,

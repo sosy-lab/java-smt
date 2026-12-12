@@ -57,8 +57,7 @@ public class StatisticsSolverContext implements SolverContext {
 
   @Override
   public HornProverEnvironment newHornProverEnvironment(ProverOptions... options) {
-    return new StatisticsHornProverEnvironment(delegate.newHornProverEnvironment(options),
-        stats);
+    return new StatisticsHornProverEnvironment(delegate.newHornProverEnvironment(options), stats);
   }
 
   @Override

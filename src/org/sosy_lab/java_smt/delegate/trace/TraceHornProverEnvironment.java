@@ -16,9 +16,7 @@ class TraceHornProverEnvironment extends TraceBasicProverEnvironment<Void>
     implements HornProverEnvironment {
 
   TraceHornProverEnvironment(
-      HornProverEnvironment pDelegate,
-      TraceFormulaManager pFormulaManager,
-      TraceLogger pLogger) {
+      HornProverEnvironment pDelegate, TraceFormulaManager pFormulaManager, TraceLogger pLogger) {
     super(pDelegate, pFormulaManager, pLogger);
   }
 }

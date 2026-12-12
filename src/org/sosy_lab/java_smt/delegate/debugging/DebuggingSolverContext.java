@@ -68,8 +68,8 @@ public class DebuggingSolverContext implements SolverContext {
   @Override
   public HornProverEnvironment newHornProverEnvironment(ProverOptions... options) {
     debugging.assertThreadLocal();
-    return new DebuggingHornProverEnvironment(delegate.newHornProverEnvironment(options),
-        debugging);
+    return new DebuggingHornProverEnvironment(
+        delegate.newHornProverEnvironment(options), debugging);
   }
 
   @Override

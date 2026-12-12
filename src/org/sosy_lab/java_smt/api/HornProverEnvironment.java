@@ -8,7 +8,4 @@
 
 package org.sosy_lab.java_smt.api;
 
-
-public interface HornProverEnvironment extends BasicProverEnvironment<Void>, AutoCloseable {
-
-}
+public interface HornProverEnvironment extends BasicProverEnvironment<Void>, AutoCloseable {}

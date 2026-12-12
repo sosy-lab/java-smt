@@ -12,7 +12,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
-import lazabs.horn.global.Horn;
 import org.sosy_lab.common.ShutdownNotifier;
 import org.sosy_lab.common.configuration.Configuration;
 import org.sosy_lab.common.configuration.InvalidConfigurationException;
@@ -128,8 +127,7 @@ public class SynchronizedSolverContext implements SolverContext {
 
   @SuppressWarnings("resource")
   @Override
-  public HornProverEnvironment newHornProverEnvironment(
-      ProverOptions... options) {
+  public HornProverEnvironment newHornProverEnvironment(ProverOptions... options) {
     synchronized (sync) {
       if (useSeperateProvers) {
         SolverContext otherContext = createOtherContext();
@@ -144,7 +142,6 @@ public class SynchronizedSolverContext implements SolverContext {
       }
     }
   }
-
 
   @Override
   public String getVersion() {

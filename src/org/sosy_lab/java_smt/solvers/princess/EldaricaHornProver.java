@@ -15,7 +15,7 @@ import ap.parser.IAtom;
 import ap.parser.IFormula;
 import ap.terfor.preds.Predicate;
 import com.google.common.base.Preconditions;
-import java.io.PrintStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -45,14 +45,13 @@ import scala.util.Either;
 
 public class EldaricaHornProver extends PrincessAbstractProver<Void>
     implements HornProverEnvironment {
-  private final ArrayList<Clause> clauses = new ArrayList<>();
+  private final List<Clause> clauses = new ArrayList<>();
   private final PrincessHornClausifier clausifier = new PrincessHornClausifier();
 
   @Nullable
   private Either<Function0<Map<Predicate, IFormula>>, Function0<Dag<IAtom>>> result = null;
 
   private static final boolean DEBUG_LOGGING = "true".equals(System.getenv("ELDARICA_DEBUG"));
-
 
   static {
     if (DEBUG_LOGGING) {
@@ -64,7 +63,6 @@ public class EldaricaHornProver extends PrincessAbstractProver<Void>
     }
   }
 
-
   public EldaricaHornProver(
       PrincessFormulaManager pMgr,
       PrincessFormulaCreator creator,
@@ -73,7 +71,6 @@ public class EldaricaHornProver extends PrincessAbstractProver<Void>
       Set<ProverOptions> pOptions) {
     super(pMgr, creator, pApi, pShutdownNotifier, pOptions);
   }
-
 
   @Override
   @Nullable
@@ -88,34 +85,37 @@ public class EldaricaHornProver extends PrincessAbstractProver<Void>
   }
 
   /**
-   * Passes all clauses to Eldarica and solves it
+   * Passes all clauses to Eldarica and solves them.
+   *
    * @return Either (left) a model if sat, otherwise (right) a counter example.
    */
   private Either<Function0<Map<Predicate, IFormula>>, Function0<Dag<IAtom>>> solve() {
     if (this.result != null) {
       return this.result;
     }
-    var stream = DEBUG_LOGGING ? System.err : new PrintStream(NullStream$.MODULE$);
+    OutputStream stream = DEBUG_LOGGING ? System.err : NullStream$.MODULE$;
 
-    var err = Console$.MODULE$.err();
-    try {
-      Console$.MODULE$.setErrDirect(stream);
+    // Eldarica prints to the error stream of Scala, redirect it while solving.
+    this.result =
+        Console$.MODULE$.withErr(
+            stream,
+            () -> {
+              var scalaClauses = CollectionConverters.asScala(this.clauses).toSeq();
+              var preprocessor = new DefaultPreprocessor();
+              var preprocessed =
+                  preprocessor.process(scalaClauses, EmptyVerificationHints$.MODULE$);
 
-      var clauses = CollectionConverters.asScala(this.clauses).toSeq();
-      var preprocessor = new DefaultPreprocessor();
-      var preprocessed = preprocessor.process(clauses, EmptyVerificationHints$.MODULE$);
-
-      var wrapper = new CEGARHornWrapper(clauses, preprocessed._1(), preprocessed._2(),
-          preprocessed._3(), false, stream);
-
-      var result = wrapper.result();
-
-
-      this.result = result;
-      return result;
-    } finally {
-      Console$.MODULE$.setErrDirect(err);
-    }
+              var wrapper =
+                  new CEGARHornWrapper(
+                      scalaClauses,
+                      preprocessed._1(),
+                      preprocessed._2(),
+                      preprocessed._3(),
+                      false,
+                      stream);
+              return wrapper.result();
+            });
+    return this.result;
   }
 
   @Override
@@ -144,7 +144,8 @@ public class EldaricaHornProver extends PrincessAbstractProver<Void>
   }
 
   @Override
-  public Optional<List<BooleanFormula>> unsatCoreOverAssumptions(Collection<BooleanFormula> assumptions) {
+  public Optional<List<BooleanFormula>> unsatCoreOverAssumptions(
+      Collection<BooleanFormula> assumptions) {
     throw new UnsupportedOperationException();
   }
 

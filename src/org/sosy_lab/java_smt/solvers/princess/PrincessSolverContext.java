@@ -76,8 +76,8 @@ public final class PrincessSolverContext extends AbstractSolverContext {
   @SuppressWarnings("resource")
   @Override
   protected ProverEnvironment newProverEnvironment0(Set<ProverOptions> options) {
-    return (PrincessTheoremProver) creator.getEnv().getNewProver(false, false,manager, creator,
-        options);
+    return (PrincessTheoremProver)
+        creator.getEnv().getNewProver(false, false, manager, creator, options);
   }
 
   @SuppressWarnings("resource")

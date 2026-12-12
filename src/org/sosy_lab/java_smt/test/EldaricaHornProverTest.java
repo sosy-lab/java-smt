@@ -73,7 +73,6 @@ public class EldaricaHornProverTest {
 
     IFormula input = a;
 
-
     var clause = toClause(input);
 
     assertThat(clause.head()).isEqualTo(a);
@@ -87,9 +86,12 @@ public class EldaricaHornProverTest {
     var c = atom("c");
     var d = atom("d");
 
-    IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(new IBinFormula(IBinJunctor.And(),
-        new IBinFormula(IBinJunctor.And(), b, c), d)), a);
-
+    IFormula input =
+        new IBinFormula(
+            IBinJunctor.Or(),
+            new INot(
+                new IBinFormula(IBinJunctor.And(), new IBinFormula(IBinJunctor.And(), b, c), d)),
+            a);
 
     var clause = toClause(input);
 
@@ -102,9 +104,7 @@ public class EldaricaHornProverTest {
     var a = atom("a");
     var b = atom("b");
 
-
     IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(b), a);
-
 
     var clause = toClause(input);
 
@@ -115,37 +115,40 @@ public class EldaricaHornProverTest {
   @Test
   public void predicateHead() {
     var args = seq((ITerm) new IConstant(new ConstantTerm("x")));
-    var f = new IFunApp(new MonoSortedIFunction("f", seq(Integer$.MODULE$), Sort.Bool(), false,
-        false), args);
+    var f =
+        new IFunApp(
+            new MonoSortedIFunction("f", seq(Integer$.MODULE$), Sort.Bool(), false, false), args);
 
     IFormula f0 = new IIntFormula(IIntRelation.EqZero(), f);
 
-
     var clause = toClause(f0);
 
-    assertThat(clause.head().toString()).isEqualTo(new IAtom(new Predicate("f", 1), args).toString());
+    assertThat(clause.head().toString())
+        .isEqualTo(new IAtom(new Predicate("f", 1), args).toString());
     assertThat(clause.body().toSet()).isEqualTo(set());
   }
 
   @Test
   public void predicateHeadWithBody() {
     var args = seq((ITerm) new IConstant(new ConstantTerm("x")));
-    var f = new IFunApp(new MonoSortedIFunction("f", seq(Integer$.MODULE$), Sort.Bool(), false,
-        false), args);
-    var h = new IFunApp(new MonoSortedIFunction("h", seq(Integer$.MODULE$), Sort.Bool(), false,
-        false), args);
+    var f =
+        new IFunApp(
+            new MonoSortedIFunction("f", seq(Integer$.MODULE$), Sort.Bool(), false, false), args);
+    var h =
+        new IFunApp(
+            new MonoSortedIFunction("h", seq(Integer$.MODULE$), Sort.Bool(), false, false), args);
 
     IFormula f0 = new IIntFormula(IIntRelation.EqZero(), f);
     IFormula h0 = new IIntFormula(IIntRelation.EqZero(), h);
 
     IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(h0), f0);
 
-
     var clause = toClause(input);
 
-    assertThat(clause.head().toString()).isEqualTo(new IAtom(new Predicate("f", 1), args).toString());
-    assertThat(clause.body().toSet().toString()).isEqualTo(set(new IAtom(new Predicate("h", 1),
-        args).toString()).toString());
+    assertThat(clause.head().toString())
+        .isEqualTo(new IAtom(new Predicate("f", 1), args).toString());
+    assertThat(clause.body().toSet().toString())
+        .isEqualTo(set(new IAtom(new Predicate("h", 1), args).toString()).toString());
   }
 
   @Test
@@ -154,16 +157,16 @@ public class EldaricaHornProverTest {
     var b = atom("b");
     var c = atom("c");
 
-
-    IFormula constraint = new IIntFormula(IIntRelation.EqZero(),
-        new IPlus(new IConstant(new ConstantTerm("d")),
-            new IIntLit(IdealInt.apply(-1))));
+    IFormula constraint =
+        new IIntFormula(
+            IIntRelation.EqZero(),
+            new IPlus(new IConstant(new ConstantTerm("d")), new IIntLit(IdealInt.apply(-1))));
 
     IFormula body = new IBinFormula(IBinJunctor.And(), b, c);
 
-    IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(new IBinFormula(IBinJunctor.And(),
-        constraint, body)), a);
-
+    IFormula input =
+        new IBinFormula(
+            IBinJunctor.Or(), new INot(new IBinFormula(IBinJunctor.And(), constraint, body)), a);
 
     var clause = toClause(input);
 
@@ -176,13 +179,12 @@ public class EldaricaHornProverTest {
   public void constraintWithHead() {
     var a = atom("a");
 
-
-    IFormula constraint = new IIntFormula(IIntRelation.EqZero(),
-        new IPlus(new IConstant(new ConstantTerm("d")),
-            new IIntLit(IdealInt.apply(-1))));
+    IFormula constraint =
+        new IIntFormula(
+            IIntRelation.EqZero(),
+            new IPlus(new IConstant(new ConstantTerm("d")), new IIntLit(IdealInt.apply(-1))));
 
     IFormula input = new IBinFormula(IBinJunctor.Or(), new INot(constraint), a);
-
 
     var clause = toClause(input);
 

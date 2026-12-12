@@ -13,8 +13,7 @@ import org.sosy_lab.java_smt.api.HornProverEnvironment;
 class StatisticsHornProverEnvironment extends StatisticsBasicProverEnvironment<Void>
     implements HornProverEnvironment {
 
-  StatisticsHornProverEnvironment(
-      HornProverEnvironment pDelegate, SolverStatistics pStats) {
+  StatisticsHornProverEnvironment(HornProverEnvironment pDelegate, SolverStatistics pStats) {
     super(pDelegate, pStats);
   }
 }

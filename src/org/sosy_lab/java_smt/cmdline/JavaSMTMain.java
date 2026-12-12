@@ -58,7 +58,7 @@ public final class JavaSMTMain {
     Locale.setDefault(Locale.US);
 
     if (args.length == 0) {
-      args = new String[]{"--help"};
+      args = new String[] {"--help"};
     }
 
     final Configuration config;
@@ -148,8 +148,7 @@ public final class JavaSMTMain {
   }
 
   private static BasicProverEnvironment<?> createProverEnvironment(
-      Environments type,
-      SolverContext context) {
+      Environments type, SolverContext context) {
     return switch (type) {
       case DEFAULT -> context.newProverEnvironment();
       case OPTIMIZATION -> context.newOptimizationProverEnvironment();
@@ -171,9 +170,8 @@ public final class JavaSMTMain {
     ShutdownNotifier notifier = shutdownManager.getNotifier();
 
     try (SolverContext context =
-             SolverContextFactory.createSolverContext(config, logManager, notifier, options.solver);
-         BasicProverEnvironment<?> prover = createProverEnvironment(options.environment,
-             context)) {
+            SolverContextFactory.createSolverContext(config, logManager, notifier, options.solver);
+        BasicProverEnvironment<?> prover = createProverEnvironment(options.environment, context)) {
 
       FormulaManager formulaManager = context.getFormulaManager();
       List<BooleanFormula> formulas = formulaManager.parseAll(input);
@@ -198,6 +196,5 @@ public final class JavaSMTMain {
     }
   }
 
-  private JavaSMTMain() {
-  }
+  private JavaSMTMain() {}
 }
