@@ -3,7 +3,7 @@ This file is part of JavaSMT,
 an API wrapper for a collection of SMT solvers:
 https://github.com/sosy-lab/java-smt
 
-SPDX-FileCopyrightText: 2024 Dirk Beyer <https://www.sosy-lab.org>
+SPDX-FileCopyrightText: 2026 Dirk Beyer <https://www.sosy-lab.org>
 
 SPDX-License-Identifier: Apache-2.0
 -->
@@ -11,6 +11,13 @@ SPDX-License-Identifier: Apache-2.0
 # JavaSMT ChangeLog
 
 ## Changes since 7.0.0
+
+### SMT Solver updates
+
+- Bitwuzla: updated to version `0.11.0-g38154763`. As a consequence, Bitwuzla now requires at least
+  `GLIBC_2.38` and `GLIBCXX_3.4.32` (e.g., Ubuntu 24.04).
+  Bitwuzla removed the option `PP_CONTRADICTING_ANDS`, so it is rejected with an
+  `InvalidConfigurationException` when given in `solver.bitwuzla.furtherOptions`.
 
 ### Yices
 
@@ -27,6 +34,20 @@ SPDX-License-Identifier: Apache-2.0
   When using DPLL(T), non-linear terms are now rejected with an `UnsupportedOperationException` when
   they are created instead of when they are asserted, so that
   `solver.nonLinearArithmetic=APPROXIMATE_FALLBACK` can approximate them with UFs.
+- Yices2 has the new option `solver.yices2.searchParameters` to set search parameters, e.g.,
+  `branching=theory,randomness=0`. They are applied on top of the search parameters that Yices2
+  tunes for the backend and logic.
+- Yices2 has the new option `solver.yices2.preprocessingOptions` to enable or disable preprocessing
+  options, e.g., `break-symmetries=true,var-elim=false`. They are applied on top of the defaults that
+  Yices2 selects for the logic and mode, and only affect DPLL(T), as MCSAT does not preprocess
+  assertions.
+
+### SMT Solver updates
+
+- Princess: updated to version `2026-05-20`. This Princess version is not binary compatible with
+  earlier versions: JavaSMT 7.0.0 and earlier do not work with Princess `2026-05-20`, and newer
+  JavaSMT versions do not work with older Princess versions.
+- Ostrich: updated to version `2.1`
 
 ## JavaSMT 7.0.0
 

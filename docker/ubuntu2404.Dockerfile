@@ -2,7 +2,7 @@
 # an API wrapper for a collection of SMT solvers:
 # https://github.com/sosy-lab/java-smt
 #
-# SPDX-FileCopyrightText: 2025 Dirk Beyer <https://www.sosy-lab.org>
+# SPDX-FileCopyrightText: 2026 Dirk Beyer <https://www.sosy-lab.org>
 #
 # SPDX-License-Identifier: Apache-2.0
 
@@ -43,16 +43,28 @@ RUN apt-get update \
 RUN ln -s /usr/bin/pkg-config /usr/bin/aarch64-linux-gnu-pkg-config
 
 # OpenSMT requires swig, gmp, flex and bison
-# - swig v4.1 or newer for unique_ptr support
+# - swig needs to be built manually to get the same version as in the other images (see below),
+#   as the version of SWIG determines the generated bindings
 # - libpcre2-dev is a dependency of swig
 # - gmp needs to be recompiled to generate PIC code (see below)
 # - lzip is required to unpack the gmp tar ball
 RUN apt-get update \
  && apt-get install -y \
-        cmake flex bison libpcre2-dev lzip swig \
+        cmake flex bison libpcre2-dev lzip \
  && apt-get clean
 
 WORKDIR /dependencies
+
+# Install SWIG in a recent enough version
+RUN wget http://prdownloads.sourceforge.net/swig/swig-4.4.1.tar.gz \
+ && tar xf swig-4.4.1.tar.gz \
+ && rm swig-4.4.1.tar.gz \
+ && cd swig-4.4.1 \
+ && ./configure \
+ && make -j4 \
+ && make install \
+ && cd .. \
+ && rm -rf swig-4.4.1
 
 
 # Build GMP for MathSAT5: Linux x64, Linux ARM64, and Windows x64

@@ -28,17 +28,40 @@ make sure, it is tested sufficiently.
 This is one of the most critical steps in JavaSMT development.
 
 
-### Publishing Princess and SMTInterpol
+### Publishing Princess, Ostrich, and SMTInterpol
 
 By default, Java-based solvers are copied over from Maven Central.
-Please execute the following in the root directory of the [Ivy Repository][]:
+Start with a clean and up-to-date SVN checkout of the [Ivy Repository](https://svn.sosy-lab.org/software/ivy)
+(`svn update`, and `svn status` shows no changes).
+Only Java and Ant are needed, a Docker environment is not necessary.
+Please execute the following in the root directory of the checkout.
+
+Update Princess and Ostrich together, because each Ostrich release depends on a specific Princess version:
 ```bash
 ant install -Dorganisation=io.github.uuverifiers -Dmodule=princess_2.13 -Drevision=????-??-??
+ant install -Dorganisation=io.github.uuverifiers -Dmodule=ostrich_2.13 -Drevision=?.?
 ```
+New releases of SMTInterpol are usually installed by the script `auto-update-from-maven.sh`
+in the Ivy repository. Manually, use:
 ```bash
-ant install -Dorganisation=de.uni-freiburg.informatik.ultimate -Dmodule=smtinterpol 
--Drevision=?.?-???-g???????
+ant install -Dorganisation=de.uni-freiburg.informatik.ultimate -Dmodule=smtinterpol -Drevision=?.?-???-g???????
 ```
+
+`ant install` also copies all transitive dependencies (e.g., new versions of `scala-library`),
+and it rewrites the Ivy files of dependencies that already exist in the repository.
+Revert these rewrites and add all new files, including new transitive dependencies,
+because JavaSMT resolves its dependencies only from our Ivy repository:
+```bash
+svn revert -R repository
+svn add $(svn status repository | awk '/^\?/ {print $2}')
+```
+Then add an entry with the current date and the executed `ant install` commands
+at the top of `Libraries.txt`, and commit it together with the new files:
+```bash
+svn commit Libraries.txt repository -m "publish version ????-??-?? of Princess and ?.? of Ostrich"
+```
+Finally, update the revisions in `lib/ivy.xml` of JavaSMT
+(for both the Ivy release and the Maven release of JavaSMT).
 
 Potentially outdated:
 For manually uploading a Java-based solver to the [Ivy Repository][],
@@ -256,7 +279,7 @@ CC=gcc-7 ant publish-boolector -Dboolector.path=$BTOR_DIR -Dboolector.customRev=
 ```
 Example:
 ```bash
-ant publish-boolector -Dboolector.path=../boolector -Dboolector.customRev=3.2.2
+ant publish-boolector -Dboolector.path=../boolector -Dboolector.customRev=3.2.4
 ```
 Our build script will automatically append the git revision of Boolector, if available.
 
@@ -268,7 +291,12 @@ but in the normal system environment, where some testing can be applied by the d
 ### Publishing Bitwuzla
 
 We prefer to use our own Bitwuzla binaries and SWIG-based Java bindings.
-We prefer to build directly on Ubuntu 22.04, where CMake, SWIG, and Meson are sufficiently up-to-date.
+We prefer to build directly on Ubuntu 24.04, where CMake, Meson, and the compilers are
+sufficiently up-to-date. SWIG needs to be version 4.4.1, as the version of SWIG determines the
+generated bindings; our Docker image builds it from source, because Ubuntu 24.04 only provides
+SWIG 4.2.0. Since version 0.10.0, Bitwuzla requires C++20 library features that are
+missing in the MinGW (GCC 10) of Ubuntu 22.04, so the Windows library cannot be built there.
+As a consequence, the Linux libraries require at least `GLIBC_2.38` and `GLIBCXX_3.4.32`.
 For simple usage, we provide a Docker definition/environment under `/docker`,
 in which the following command can be run. While it's possible to build without the container, some
 paths in the build script (`build/build-publish-solvers/solver-bitwuzla.xml`) are hardwired
@@ -318,7 +346,7 @@ Once the SWIG script has been fully fixed, we "commit" our changes, and build th
 ```bash
 ant publish-bitwuzla \
     -Dbitwuzla.path=/workspace/bitwuzla \
-    -Dbitwuzla.customRev=0.9.0
+    -Dbitwuzla.customRev=0.11.0
 ```
 
 This command will first try to build the Java code for the bindings. If there is an error, it

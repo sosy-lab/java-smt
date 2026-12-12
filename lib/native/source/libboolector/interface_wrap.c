@@ -226,6 +226,9 @@ static void SWIGUNUSED SWIG_JavaThrowException(JNIEnv *jenv, SWIG_JavaExceptionC
 
 #include "boolector.h"
 #include "btortypes.h"
+// internal headers, required for dumping a node as assertion
+#include "btorcore.h"
+#include "dumper/btordumpsmt.h"
 
 //Used for checking JavaSMT TerminationCallback boolean to determine if Boolector should temrinate
 static int32_t java_termination_callback(void *user_data) {
@@ -3753,6 +3756,35 @@ SWIGEXPORT jstring JNICALL Java_org_sosy_1lab_java_1smt_solvers_boolector_BtorJN
 
   // write
   boolector_dump_smt2_node(arg1, file, arg2);
+
+  // read
+  jstring jresult = copyFileContentToString(jenv, file);
+
+  // cleanup
+  fclose(file);
+
+  return jresult;
+}
+
+//dumps NODE as assertion, including the declarations of all used symbols, into new file and reads it to give it back
+//NODE needs to have bit-width one.
+SWIGEXPORT jstring JNICALL Java_org_sosy_1lab_java_1smt_solvers_boolector_BtorJNI_boolector_1help_1dump_1assertion_1smt2(JNIEnv *jenv, jclass jcls, jlong jarg1, jlong jarg2) {
+  Btor *arg1 = (Btor *) 0 ;
+  BoolectorNode *arg2 = (BoolectorNode *) 0 ;
+
+  (void)jenv;
+  (void)jcls;
+  arg1 = *(Btor **)&jarg1;
+  arg2 = *(BoolectorNode **)&jarg2;
+
+  FILE *file = openTempFile(jenv);
+  if (!file) {
+    return NULL;
+  }
+
+  // write, with the same simplification as in boolector_dump_smt2_node
+  BtorNode *root = btor_simplify_exp(arg1, BTOR_IMPORT_BOOLECTOR_NODE(arg2));
+  btor_dumpsmt_dump_roots(arg1, file, &root, 1);
 
   // read
   jstring jresult = copyFileContentToString(jenv, file);

@@ -47,51 +47,22 @@ final class BoolectorFormulaManager extends AbstractFormulaManager<Long, Long, L
 
   @Override
   public String dumpFormulaImpl(Long pT) {
-    // TODO
-
-    // -- Possibility 1:
-    // Boolector can dump valid SMTLIB2 for a complete solver stack,
-    // thus we can create a new solver stack through cloning,
-    // assert the current node, and dump it.
-    // As the cloned stack also copies the existing stack from the original context,
-    // this method only works for an empty solver stack.
+    // Boolector dumps the formula as assertion, including the declarations of all used symbols.
+    // Additional commands like set-logic, check-sat, and exit are removed later.
     //
-    // The following code does not work:
-    // The cloned instance does only contain a TRUE assertion. ???
+    // TODO The symbol names in the dump can differ from the names used in JavaSMT:
+    // Boolector adds the prefix "BTOR_<n>@" to each symbol that is declared after a push or pop,
+    // where <n> is the number of push and pop operations so far (see mk_unique_symbol in
+    // boolector.c). As <n> never decreases, this also applies to symbols that are declared on
+    // level 0 after a prover was closed. The prefix is part of the symbol in Boolector and is thus
+    // dumped as well. Boolector uses this prefix to allow re-declaring a symbol after a pop, which
+    // JavaSMT never does (see BoolectorFormulaCreator). We could avoid the prefix by setting the
+    // symbol directly when creating variables, UFs, and arrays.
     //
-    // long clone = BtorJNI.boolector_clone(getEnvironment());
-    // long matchingNode = BtorJNI.boolector_match_node(clone, pT);
-    // BtorJNI.boolector_assert(clone, matchingNode);
-    // String dump = BtorJNI.boolector_help_dump_smt2(clone);
-    // BtorJNI.boolector_delete(clone);
-    //
-    // // cleanup the string
-    // String suffix = "\n(check-sat)\n(exit)\n";
-    // Preconditions.checkState(dump.endsWith(suffix));
-    // dump = dump.substring(0, dump.length() - suffix.length());
-    // out.append(dump);
-    // -- End Possibility 1
-
-    // -- Possibility 2:
-    // Dump a single node from Boolector via boolector_help_dump_node_smt2.
-    // Therefore, we need to dump all used symbols and add SMTLIB2-related parts
-    // like "assert" and "declare-fun" on our own.
-    // This requires direct access to the children/sub-formulae of a formula,
-    // which is not available in Boolector.
-    // This is the same reason why visitor is not fully implemented.
-    // -- End Possibility 2
-
-    // -- Possibility 3: minimal working solution with invalid SMTLIB2.
-    // This method only dumps the current node, i.e.,
-    // in case of "symbol" we only get the declaration, in case of "formula with
-    // operator" we get a nice String, but without any symbol declaration.
-    // The name of a symbol might be prefixed with "BTOR_%d@".format(solver.level).
-    // As Boolector supports only one stack at the moment,
-    // the name of a symbol in the dump depends on the overall context.
-
-    return BtorJNI.boolector_help_dump_node_smt2(getEnvironment(), pT);
-
-    // -- End Possibility 3
+    // TODO Boolector has no Boolean sort: Boolean symbols are declared as (_ BitVec 1) and Boolean
+    // operators are dumped as bit-vector operators, e.g., "or" as "bvnot" and "bvand".
+    // Thus, the dump is not parsed into the same formula by other solvers.
+    return BtorJNI.boolector_help_dump_assertion_smt2(getEnvironment(), pT);
   }
 
   static long getBtorTerm(Formula pT) {

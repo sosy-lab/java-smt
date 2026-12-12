@@ -456,6 +456,16 @@ final class BtorJNI {
   public static native String boolector_help_dump_node_smt2(long jarg1, long jarg2);
 
   /**
+   * Returns string dump in smt2 format from btor instance of the chosen node as assertion,
+   * including the declarations of all used symbols and the commands set-logic, check-sat, and exit.
+   *
+   * @param jarg1 btor (environment)
+   * @param jarg2 node to dump, needs to have bit-width one
+   * @return string dump of the node as assertion
+   */
+  public static native String boolector_help_dump_assertion_smt2(long jarg1, long jarg2);
+
+  /**
    * Tries to parse the string into boolector.
    *
    * @param jarg1 btor
