@@ -370,7 +370,7 @@ public abstract class SolverBasedTest0 {
             "Solver %s does not yet support solving horn clauses",
             solverToUse())
         .that(solverToUse())
-        .isEqualTo(Solvers.ELDARICA);
+        .isEqualTo(Solvers.PRINCESS);
   }
 
   @SuppressWarnings("CheckReturnValue")

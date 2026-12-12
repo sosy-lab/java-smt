@@ -173,7 +173,10 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
 
   @Test
   public void smt_38_c_000() throws Exception {
-    assume().that(solver).isNotEqualTo(Solvers.ELDARICA); // ex
+    assume()
+        .withMessage("Eldarica: existential quantifiers inside clauses are not supported yet")
+        .that(solver)
+        .isNotEqualTo(Solvers.PRINCESS);
     var prover = solveSmtLib2("38.c_000");
 
     assertFalse(prover.isUnsat());
@@ -182,7 +185,10 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
   // test for ex quantifier inside formula
   @Test
   public void smt_s_split_09_000() throws Exception {
-    assume().that(solver).isNotEqualTo(Solvers.ELDARICA);
+    assume()
+        .withMessage("Eldarica: existential quantifiers inside clauses are not supported yet")
+        .that(solver)
+        .isNotEqualTo(Solvers.PRINCESS);
     var prover = solveSmtLib2("s_split_09_000");
 
     assertTrue(prover.isUnsat());
@@ -192,7 +198,10 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
   // test for rewriting equation ITE terms and epsilon terms
   @Test
   public void smt_s_split_18_000() throws Exception {
-    assume().that(solver).isNotEqualTo(Solvers.ELDARICA); // ex
+    assume()
+        .withMessage("Eldarica: existential quantifiers inside clauses are not supported yet")
+        .that(solver)
+        .isNotEqualTo(Solvers.PRINCESS);
     var prover = solveSmtLib2("s_split_18_000");
 
     assertFalse(prover.isUnsat());

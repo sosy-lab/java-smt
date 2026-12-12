@@ -64,7 +64,6 @@ public class SolverContextFactory {
     CVC5,
     YICES2,
     BITWUZLA,
-    ELDARICA,
   }
 
   @Option(secure = true, description = "Export solver queries in SmtLib format into a file.")
@@ -311,7 +310,7 @@ public class SolverContextFactory {
               nonLinearArithmetic,
               loader);
 
-      case PRINCESS, ELDARICA ->
+      case PRINCESS ->
           PrincessSolverContext.create(
               config, shutdownNotifier, logfile, (int) randomSeed, nonLinearArithmetic);
 
