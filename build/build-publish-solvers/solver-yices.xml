@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <!-- vim: set tabstop=8 shiftwidth=4 expandtab sts=4 filetype=ant fdm=marker: -->
-<project name="publish-solvers-yices" basedir="." xmlns:ivy="antlib:org.apache.ivy.ant">
+<project name="publish-solvers-yices" basedir="." xmlns:ivy="antlib:org.apache.ivy.ant" xmlns:unless="ant:unless">
     <import file="macros.xml"/>
 
     <property name="yices2.distDir" value="${ivy.solver.dist.dir}/yices"/>
@@ -20,23 +20,14 @@ SPDX-License-Identifier: Apache-2.0
     <target name="build-initialize">
         <mkdir dir="${yices2.buildDir}"/>
 
-        <condition property="cudd.downloaded">
-            <available file="${yices2.buildDir}/cudd" type="dir"/>
-        </condition>
         <condition property="cudd.installed">
             <available file="${yices2.buildDir}/cudd/install" type="dir"/>
         </condition>
 
-        <condition property="libpoly.downloaded">
-            <available file="${yices2.buildDir}/libpoly" type="dir"/>
-        </condition>
         <condition property="libpoly.installed">
             <available file="${yices2.buildDir}/libpoly/install" type="dir"/>
         </condition>
 
-        <condition property="yices.downloaded">
-            <available file="${yices2.buildDir}/yices2" type="dir"/>
-        </condition>
         <condition property="yices.installed">
             <available file="${yices2.buildDir}/yices2/install" type="dir"/>
         </condition>
@@ -44,31 +35,118 @@ SPDX-License-Identifier: Apache-2.0
         <condition property="jdk.downloaded">
             <available file="/dependencies/jdk22-windows-x64" type="dir"/>
         </condition>
-        <condition property="yices-java.downloaded">
-            <available file="${yices2.buildDir}/yices2_java_bindings" type="dir"/>
-        </condition>
         <condition property="yices-java.installed">
             <available file="${yices2.buildDir}/yices2_java_bindings/dist/lib" type="dir"/>
         </condition>
     </target>
 
-    <target name="download-cudd" depends="build-initialize" unless="cudd.downloaded">
+    <target name="require-yices2-revisions">
+        <fail unless="yices2.revision">
+            Please specify the release of Yices2 (https://github.com/SRI-CSL/yices2) with the flag
+            -Dyices2.revision=... . Use the Git tag or the commit of the release, e.g., yices-2.8.0.
+        </fail>
+        <fail unless="yices2.java.revision">
+            Please specify the commit of the Yices2 Java bindings
+            (https://github.com/SRI-CSL/yices2_java_bindings) with the flag -Dyices2.java.revision=... .
+        </fail>
         <fail unless="yices2.cudd.revision">
-            Please specify the commit of CUDD (https://github.com/ivmai/cudd) that belongs to the
-            release of Yices2 with the flag -Dyices2.cudd.revision=... .
+            Please specify the commit of CUDD (https://github.com/ivmai/cudd) that Yices2 declares
+            for its release with the flag -Dyices2.cudd.revision=... .
             Yices2 2.8.0 states this commit in the file 'etc/README.source' of its sources
             and in the file 'RELEASE-INPUTS' of its release on GitHub (line 'cudd-commit').
         </fail>
-        <exec executable="git" dir="${yices2.buildDir}" failonerror="true">
-            <arg value="clone"/>
-            <arg value="https://github.com/ivmai/cudd.git"/>
-        </exec>
-        <exec executable="git" dir="${yices2.buildDir}/cudd" failonerror="true">
-            <arg value="checkout"/>
-            <arg value="${yices2.cudd.revision}"/>
-        </exec>
+        <fail unless="yices2.libpoly.revision">
+            Please specify the commit of LibPoly (https://github.com/SRI-CSL/libpoly) that Yices2
+            declares for its release with the flag -Dyices2.libpoly.revision=... .
+            Yices2 2.8.0 states this commit in the file 'etc/README.source' of its sources
+            and in the file 'RELEASE-INPUTS' of its release on GitHub (line 'libpoly-commit').
+        </fail>
     </target>
-    <target name="build-cudd" depends="download-cudd" unless="cudd.installed">
+
+    <!-- Clones the repository unless its directory already exists,
+         and fails if the directory is not at the requested revision afterwards. -->
+    <macrodef name="downloadYices2Sources">
+        <attribute name="url"/>
+        <attribute name="dir"/>
+        <attribute name="flag"/>
+        <attribute name="revision"/>
+        <sequential>
+            <local name="downloaded"/>
+            <local name="revisionNotFound"/>
+            <local name="requestedCommit"/>
+            <local name="actualCommit"/>
+            <available property="downloaded" file="@{dir}" type="dir"/>
+            <exec executable="git" failonerror="true" unless:set="downloaded">
+                <arg value="clone"/>
+                <arg value="@{url}"/>
+                <arg value="@{dir}"/>
+            </exec>
+            <exec executable="git" dir="@{dir}" unless:set="downloaded">
+                <arg value="checkout"/>
+                <arg value="@{revision}"/>
+            </exec>
+            <!-- GIT_CEILING_DIRECTORIES: never use the Git repository of JavaSMT instead. -->
+            <exec executable="git" dir="@{dir}" outputproperty="requestedCommit" resultproperty="revisionNotFound">
+                <env key="GIT_CEILING_DIRECTORIES" value="${yices2.buildDir}"/>
+                <arg value="rev-parse"/>
+                <arg value="--verify"/>
+                <arg value="--quiet"/>
+                <arg value="@{revision}^{commit}"/>
+            </exec>
+            <exec executable="git" dir="@{dir}" outputproperty="actualCommit">
+                <env key="GIT_CEILING_DIRECTORIES" value="${yices2.buildDir}"/>
+                <arg value="rev-parse"/>
+                <arg value="--verify"/>
+                <arg value="--quiet"/>
+                <arg value="HEAD"/>
+            </exec>
+            <fail>
+                <condition>
+                    <not><equals arg1="${revisionNotFound}" arg2="0"/></not>
+                </condition>
+                The revision '@{revision}' that was given with the flag -D@{flag} was not found in
+                the directory '@{dir}'.
+                Please check the flag, delete this directory, and start again.
+            </fail>
+            <fail>
+                <condition>
+                    <not><equals arg1="${requestedCommit}" arg2="${actualCommit}"/></not>
+                </condition>
+                The directory '@{dir}' is at the commit '${actualCommit}',
+                but the flag -D@{flag}=@{revision} requests the commit '${requestedCommit}'.
+                Please delete this directory and start again.
+            </fail>
+        </sequential>
+    </macrodef>
+
+    <target name="download-cudd" depends="require-yices2-revisions, build-initialize">
+        <downloadYices2Sources url="https://github.com/ivmai/cudd.git" dir="${yices2.buildDir}/cudd"
+            flag="yices2.cudd.revision" revision="${yices2.cudd.revision}"/>
+    </target>
+    <target name="download-libpoly" depends="require-yices2-revisions, build-initialize">
+        <downloadYices2Sources url="https://github.com/SRI-CSL/libpoly.git" dir="${yices2.buildDir}/libpoly"
+            flag="yices2.libpoly.revision" revision="${yices2.libpoly.revision}"/>
+    </target>
+    <target name="download-yices2" depends="require-yices2-revisions, build-initialize">
+        <downloadYices2Sources url="https://github.com/SRI-CSL/yices2.git" dir="${yices2.buildDir}/yices2"
+            flag="yices2.revision" revision="${yices2.revision}"/>
+        <fail>
+            <condition>
+                <resourcecontains resource="${yices2.buildDir}/yices2/LICENSE.txt" substring="GNU GENERAL PUBLIC LICENSE"/>
+            </condition>
+            The file 'LICENSE.txt' of the Yices2 sources in '${yices2.buildDir}/yices2' is the GPL.
+            We only build releases of Yices2 that are not licensed under the GPL, i.e.,
+            Yices2 2.8.0 or newer. Please delete this directory and start again with such a release.
+        </fail>
+    </target>
+    <target name="download-yices2-java" depends="require-yices2-revisions, build-initialize">
+        <downloadYices2Sources url="https://github.com/SRI-CSL/yices2_java_bindings.git" dir="${yices2.buildDir}/yices2_java_bindings"
+            flag="yices2.java.revision" revision="${yices2.java.revision}"/>
+    </target>
+    <!-- Download and check all sources before anything is built. -->
+    <target name="download-yices2-sources" depends="download-cudd, download-libpoly, download-yices2, download-yices2-java"/>
+
+    <target name="build-cudd" depends="download-yices2-sources" unless="cudd.installed">
         <exec executable="aclocal" dir="${yices2.buildDir}/cudd" failonerror="true"/>
         <exec executable="autoconf" dir="${yices2.buildDir}/cudd" failonerror="true"/>
         <exec executable="automake" dir="${yices2.buildDir}/cudd" failonerror="true"/>
@@ -100,23 +178,7 @@ SPDX-License-Identifier: Apache-2.0
         </exec>
     </target>
 
-    <target name="download-libpoly" depends="build-initialize" unless="libpoly.downloaded">
-        <fail unless="yices2.libpoly.revision">
-            Please specify the commit of LibPoly (https://github.com/SRI-CSL/libpoly) that belongs
-            to the release of Yices2 with the flag -Dyices2.libpoly.revision=... .
-            Yices2 2.8.0 states this commit in the file 'etc/README.source' of its sources
-            and in the file 'RELEASE-INPUTS' of its release on GitHub (line 'libpoly-commit').
-        </fail>
-        <exec executable="git" dir="${yices2.buildDir}" failonerror="true">
-            <arg value="clone"/>
-            <arg value="https://github.com/SRI-CSL/libpoly.git"/>
-        </exec>
-        <exec executable="git" dir="${yices2.buildDir}/libpoly" failonerror="true">
-            <arg value="checkout"/>
-            <arg value="${yices2.libpoly.revision}"/>
-        </exec>
-    </target>
-    <target name="build-libpoly" depends="download-libpoly" unless="libpoly.installed">
+    <target name="build-libpoly" depends="download-yices2-sources" unless="libpoly.installed">
         <!-- Linux build -->
         <mkdir dir="${yices2.buildDir}/libpoly/build"/>
         <exec executable="cmake" dir="${yices2.buildDir}/libpoly/build" failonerror="true">
@@ -150,21 +212,7 @@ SPDX-License-Identifier: Apache-2.0
         <delete dir="${yices2.buildDir}/libpoly/build"/>
     </target>
 
-    <target name="download-yices2" depends="build-initialize" unless="yices.downloaded">
-        <fail unless="yices2.revision">
-            Please specify the release of Yices2 (https://github.com/SRI-CSL/yices2) with the flag
-            -Dyices2.revision=... . Use the Git tag of the release, e.g., yices-2.8.0.
-        </fail>
-        <exec executable="git" dir="${yices2.buildDir}" failonerror="true">
-            <arg value="clone"/>
-            <arg value="https://github.com/SRI-CSL/yices2.git"/>
-        </exec>
-        <exec executable="git" dir="${yices2.buildDir}/yices2" failonerror="true">
-            <arg value="checkout"/>
-            <arg value="${yices2.revision}"/>
-        </exec>
-    </target>
-    <target name="build-yices2" depends="build-cudd, build-libpoly, download-yices2" unless="yices.installed">
+    <target name="build-yices2" depends="build-cudd, build-libpoly" unless="yices.installed">
         <exec executable="git" dir="${yices2.buildDir}/yices2" failonerror="true">
             <arg value="apply"/>
             <arg value="${basedir}/lib/native/source/yices2/yices.patch"/>
@@ -230,23 +278,7 @@ SPDX-License-Identifier: Apache-2.0
         <move file="/dependencies/jdk-22.0.2" tofile="/dependencies/jdk22-windows-x64" failonerror="true"/>
     </target>
 
-    <target name="download-yices2-java" depends="build-initialize" unless="yices-java.downloaded">
-        <fail unless="yices2.java.revision">
-            Please specify the commit of the Yices2 Java bindings
-            (https://github.com/SRI-CSL/yices2_java_bindings) with the flag -Dyices2.java.revision=... .
-            The only release of the bindings is v2.6.1 from 2020, so the commit for a newer release
-            of Yices2 can not be derived from the release of Yices2.
-        </fail>
-        <exec executable="git" dir="${yices2.buildDir}" failonerror="true">
-            <arg value="clone"/>
-            <arg value="https://github.com/SRI-CSL/yices2_java_bindings.git"/>
-        </exec>
-        <exec executable="git" dir="${yices2.buildDir}/yices2_java_bindings" failonerror="true">
-            <arg value="checkout"/>
-            <arg value="${yices2.java.revision}"/>
-        </exec>
-    </target>
-    <target name="build-yices2-java" depends="build-yices2, download-jdk22-windows, download-yices2-java" unless="yices-java.installed">
+    <target name="build-yices2-java" depends="build-yices2, download-jdk22-windows" unless="yices-java.installed">
         <exec executable="git" dir="${yices2.buildDir}/yices2_java_bindings" failonerror="true">
             <arg value="apply"/>
             <arg value="${basedir}/lib/native/source/yices2/jni.patch"/>
@@ -286,13 +318,18 @@ SPDX-License-Identifier: Apache-2.0
         </exec>
     </target>
 
-    <target name="publish-yices2" depends="load-ivy, build-yices2-java"
+    <target name="require-yices2-version">
+        <fail unless="yices2.version">
+            Please specify the version under which the binaries are published with the flag
+            -Dyices2.version=... . Use the version of the Yices2 release, e.g., 2.8.0, and
+            optionally append a suffix that identifies our build, e.g., 2.8.0-sosy1.
+            This version is only a name and does not select what is built.
+        </fail>
+    </target>
+
+    <target name="publish-yices2" depends="require-yices2-version, require-yices2-revisions, load-ivy, build-yices2-java"
         description="Publish Yices2 binaries to Ivy repo.">
         <sequential>
-            <fail unless="yices2.version">
-                Please specify the Yices2 version with the flag -Dyices2.version=... .
-            </fail>
-
             <copy file="${yices2.buildDir}/yices2_java_bindings/dist/lib/libyices2java.so" tofile="${yices2.distDir}/x64/libyices2java-${yices2.version}.so" failonerror="true"/>
             <copy file="${yices2.buildDir}/yices2_java_bindings/dist/lib/yices2java.dll" tofile="${yices2.distDir}/x64/yices2java-${yices2.version}.dll" failonerror="true"/>
             <copy file="${yices2.buildDir}/yices2_java_bindings/dist/lib/yices.jar" tofile="${yices2.distDir}/yices-${yices2.version}.jar" failonerror="true"/>
@@ -301,7 +338,8 @@ SPDX-License-Identifier: Apache-2.0
 
             <ivy:resolve conf="solver-yices2" file="solvers_ivy_conf/ivy_yices2.xml" />
 
-            <publishToRepository solverName="Yices" solverVersion="${yices2.version}" distDir="${yices2.distDir}"/>
+            <publishToRepository solverName="Yices" solverVersion="${yices2.version}" distDir="${yices2.distDir}"
+                commitMessageSuffix=" (Yices2 ${yices2.revision}, Java bindings ${yices2.java.revision}, CUDD ${yices2.cudd.revision}, LibPoly ${yices2.libpoly.revision})"/>
 
             <!--
               We additionally provide x64-files without arch-attribute for backwards compatibility,
