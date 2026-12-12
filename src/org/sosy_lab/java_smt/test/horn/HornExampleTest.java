@@ -42,9 +42,9 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
     var n1 = intf.makeNumber(1);
 
 
-    var clause1 = horn.makeHornClause(varA, jList(varB, varC), intf.greaterOrEquals(varE, n1));
-    var clause2 = horn.makeHornClause(jList(varB)); // TODO: Simplify to true???
-    var clause3 = horn.makeHornClause(varA, jList(varC));
+    var clause1 = horn.implication(horn.and(intf.greaterOrEquals(varE, n1), varB, varC), varA);
+    var clause2 = horn.not(varB); // query without head
+    var clause3 = horn.implication(varC, varA);
     {
 
       var prover = context.newProverEnvironment();
@@ -91,11 +91,12 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
     var p2X = uf.callUF(p2, jList(x));
 
 
-    var clause1 = horn.makeHornClause(p0X, jList(), integer.greaterThan(x, n2));
-    var clause2 = horn.makeHornClause(p1X, jList(p0X), integer.greaterThan(x, n0));
-    var clause3 = horn.makeHornClause(p0X_1, jList(p1X));
-    var clause4 = horn.makeHornClause(p2X, jList(p0X), integer.lessOrEquals(x, n0));
-    var clause5 = horn.makeHornClause(jList(p2X), integer.greaterOrEquals(x, n0));
+    var clause1 = horn.implication(integer.greaterThan(x, n2), p0X);
+    var clause2 = horn.implication(horn.and(p0X, integer.greaterThan(x, n0)), p1X);
+    var clause3 = horn.implication(p1X, p0X_1);
+    var clause4 = horn.implication(horn.and(p0X, integer.lessOrEquals(x, n0)), p2X);
+    // query without head
+    var clause5 = horn.not(horn.and(p2X, integer.greaterOrEquals(x, n0)));
     {
       var prover = context.newProverEnvironment();
 
@@ -116,7 +117,8 @@ public class HornExampleTest extends SolverBasedTest0.ParameterizedSolverBasedTe
       prover.addConstraint(clause4);
       prover.addConstraint(clause5);
 
-      assertFalse(prover.isUnsat());
+      // p0(3), p1(3), p0(2), p1(2), p0(1), p1(1), p0(0), p2(0) are derivable, the query fails.
+      assertTrue(prover.isUnsat());
     }
   }
 
