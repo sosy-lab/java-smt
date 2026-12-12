@@ -22,6 +22,7 @@ lib/native/source/libbitwuzla/build
 lib/native/source/libbitwuzla/doc
 lib/native/source/libbitwuzla/install*
 lib/native/source/libbitwuzla.nopatch/
+lib/native/source/golem/build
 lib/native/source/opensmt/install*
 lib/native/source/*/*.so
 lib/native/source/*/*.dll
