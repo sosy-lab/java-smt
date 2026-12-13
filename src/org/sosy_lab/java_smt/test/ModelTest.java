@@ -940,15 +940,18 @@ public class ModelTest extends SolverBasedTest0.ParameterizedSolverBasedTest0 {
         prover.push(bvmgr.greaterThan(x, bvmgr.makeBitvector(8, 0), true));
         assertThat(prover).isSatisfiable();
         try (Model m = prover.getModel()) {
-          if (solver == Solvers.BOOLECTOR || solver == Solvers.BITWUZLA) {
+          if (solver == Solvers.BOOLECTOR) {
             assertThat(m.evaluate(x)).isEqualTo(BigInteger.valueOf(64));
+          } else if (solver == Solvers.BITWUZLA) {
+            assertThat(m.evaluate(x)).isEqualTo(BigInteger.valueOf(127));
           } else {
             assertThat(m.evaluate(x)).isEqualTo(BigInteger.ONE);
           }
           // it works now, but maybe the model "x=1" for the constraint "x>0" is not valid for new
           // solvers.
           // Can confirm ;D Boolector/Bitwuzla like to take the "max" values for bitvectors
-          // instead of the min; as a result it returns 64
+          // instead of the min; as a result Boolector returns 64, and Bitwuzla (since 0.11.0)
+          // returns 127
         }
       }
     }

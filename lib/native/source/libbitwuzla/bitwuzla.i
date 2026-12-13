@@ -2,7 +2,7 @@
 // an API wrapper for a collection of SMT solvers:
 // https://github.com/sosy-lab/java-smt
 //
-// SPDX-FileCopyrightText: 2024 Dirk Beyer <https://www.sosy-lab.org>
+// SPDX-FileCopyrightText: 2026 Dirk Beyer <https://www.sosy-lab.org>
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -81,9 +81,12 @@ namespace bitwuzla {
 
 /** Exception */
 %ignore Exception;
+%ignore Unsupported;
 
 /** Options */
+%ignore Options::Options(Options&&);
 %ignore Options::operator= (const Options &options);
+%ignore Options::operator= (Options&&);
 %ignore Options::set (Option option, const char *mode);
 %ignore Options::set (Option option, uint64_t value);
 %ignore Options::set_diagnostic_output_stream(std::ostream& out);
@@ -97,6 +100,9 @@ namespace bitwuzla {
 %ignore OptionInfo;
 
 /** Term */
+%ignore Term::Term(const Term&);
+%ignore Term::Term(Term&&);
+%ignore Term::operator=;
 %rename(get) Term::operator[];
 %rename(toString) Term::str;
 
@@ -180,6 +186,9 @@ namespace bitwuzla {
 %}
 
 /** Sort */
+%ignore Sort::Sort(const Sort&);
+%ignore Sort::Sort(Sort&&);
+%ignore Sort::operator=;
 %rename(toString) Sort::str;
 
 %ignore Sort::uninterpreted_symbol() const;
@@ -326,6 +335,8 @@ namespace bitwuzla {
 %ignore SatSolverFactory;
 }
 
+// SWIG cannot parse alignas, used by the private storage of bitwuzla::detail::Opaque
+#define alignas(x)
 %include "bitwuzla/cpp/bitwuzla.h"
 
 namespace bitwuzla::parser {
