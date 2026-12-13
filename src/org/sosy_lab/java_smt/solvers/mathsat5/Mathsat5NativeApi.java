@@ -219,7 +219,7 @@ final class Mathsat5NativeApi {
    * @return A new configuration.
    * @throws IllegalArgumentException In case of errors.
    */
-  public static native long msat_create_default_config(final String logic);
+  public static native long msat_create_default_config(String logic);
 
   public static native void msat_destroy_config(long cfg);
 
