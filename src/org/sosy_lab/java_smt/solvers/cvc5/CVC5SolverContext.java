@@ -204,6 +204,9 @@ public final class CVC5SolverContext extends AbstractSolverContext {
   public void close() {
     if (!closed) {
       solver.close();
+      // CVC5 frees the native memory of its objects automatically via the garbage collection of
+      // Java, once the Java objects are no longer reachable. Thus, closing an object or calling
+      // deletePointer() is not strictly needed, but it frees the native memory immediately.
       // Closing the TermManager frees its native memory and all objects that were created with it,
       // e.g., terms, sorts, and the solvers of provers that are still open.
       // Using such an object afterwards throws an IllegalStateException.

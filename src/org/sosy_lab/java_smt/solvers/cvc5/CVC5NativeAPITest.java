@@ -94,7 +94,9 @@ public class CVC5NativeAPITest {
 
   @After
   public void freeEnvironment() {
-    // Closing the TermManager also frees all objects that were created with it, e.g., the solver.
+    // CVC5 frees native memory via the garbage collection of Java, so closing is not strictly
+    // needed. Closing the TermManager frees its native memory and all objects that were created
+    // with it, e.g., the solver, immediately.
     termManager.close();
   }
 
