@@ -156,15 +156,20 @@ SPDX-License-Identifier: Apache-2.0
         </jar>
     </target>
 
-    <target name="package-cvc5-javadoc" depends="download-cvc5-sources" description="Generate Javadoc for CVC5 Java API and package it into a JAR file.">
+    <target name="package-cvc5-javadoc" depends="download-cvc5, download-cvc5-sources" description="Generate Javadoc for CVC5 Java API and package it into a JAR file.">
         <delete dir="${cvc5.downloads}/cvc5-javadoc" quiet="true"/>
         <javadoc destdir="${cvc5.downloads}/cvc5-javadoc"
-                 classpathref="classpath"
                  locale="en_US"
                  encoding="utf-8"
                  windowtitle="cvc5"
                  failonerror="true"
                  failonwarning="false">
+            <classpath>
+                <!-- The Git repository lacks the classes that are generated when building CVC5 (e.g., Kind).
+                     We take them from the downloaded bindings, which are only used for this call of Javadoc. -->
+                <pathelement location="${cvc5.distDir}/cvc5-${cvc5.version}.jar"/>
+                <path refid="classpath"/>
+            </classpath>
             <fileset dir="${cvc5.downloads}/cvc5-sources/src/api/java">
                 <include name="**/*.java"/>
             </fileset>
