@@ -442,8 +442,8 @@ All flags are required, and the script checks them before it downloads or builds
   It is only required for `ant publish-yices2`.
 * `-Dyices2.revision` selects the release of [Yices](https://github.com/SRI-CSL/yices2) that is
   built. Use the Git tag or the commit of the release, e.g., `yices-2.8.0`.
-  We only build releases of Yices that are not licensed under the GPL, i.e., Yices 2.8.0 or newer.
-  The script fails if the file `LICENSE.txt` of the Yices sources is the GPL.
+  We only build releases of Yices that are not licensed under GPL-3.0, i.e., Yices 2.8.0 or newer.
+  The script fails if the file `LICENSE.txt` of the Yices sources is the text of GPL-3.0.
 * `-Dyices2.java.revision` is the commit of the
   [Java bindings for Yices](https://github.com/SRI-CSL/yices2_java_bindings) that is built.
 * `-Dyices2.cudd.revision` and `-Dyices2.libpoly.revision` are the commits of the dependencies

@@ -17,14 +17,14 @@ SPDX-License-Identifier: Apache-2.0
 - Yices2 was relicensed by the license holder (SRI) from GPL-3.0 to BSD-3-Clause with the release
   of version 2.8.0. We switched the license that we declare for `javasmt-solver-yices2` in its
   metadata for Ivy and Maven accordingly. The publish script now only builds versions that are
-  not under the GPL.
+  not under GPL-3.0.
 
   Why we consider the switch valid (technical reading, not legal advice):
   - SRI declares it itself: `LICENSE.txt` at the tag `yices-2.8.0` is the BSD-3-Clause text, and
     the README says that earlier releases remain under the license that accompanied them.
   - Every copyright line in the Yices2 sources names SRI International only, and a copyright
     holder may relicense its own code.
-  - We found no objection by a contributor and no source file under the GPL that is compiled
+  - We found no objection by a contributor and no source file under any version of the GPL that is compiled
     into the library.
   - Not documented publicly: that the outside contributors (about 5 % of the source lines)
     assigned their rights to SRI.

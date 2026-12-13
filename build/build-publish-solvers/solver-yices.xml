@@ -130,12 +130,16 @@ SPDX-License-Identifier: Apache-2.0
     <target name="download-yices2" depends="require-yices2-revisions, build-initialize">
         <downloadYices2Sources url="https://github.com/SRI-CSL/yices2.git" dir="${yices2.buildDir}/yices2"
             flag="yices2.revision" revision="${yices2.revision}"/>
+        <local name="yices2.licenseText"/>
+        <loadfile property="yices2.licenseText" srcFile="${yices2.buildDir}/yices2/LICENSE.txt"/>
         <fail>
             <condition>
-                <resourcecontains resource="${yices2.buildDir}/yices2/LICENSE.txt" substring="GNU GENERAL PUBLIC LICENSE"/>
+                <!-- The title of the license text, i.e., name and version on two consecutive lines. -->
+                <matches string="${yices2.licenseText}" pattern="GNU GENERAL PUBLIC LICENSE\s+Version 3\b"/>
             </condition>
-            The file 'LICENSE.txt' of the Yices2 sources in '${yices2.buildDir}/yices2' is the GPL.
-            We only build releases of Yices2 that are not licensed under the GPL, i.e.,
+            The file 'LICENSE.txt' of the Yices2 sources in '${yices2.buildDir}/yices2' is the
+            GNU General Public License, version 3 (GPL-3.0).
+            We only build releases of Yices2 that are not licensed under GPL-3.0, i.e.,
             Yices2 2.8.0 or newer. Please delete this directory and start again with such a release.
         </fail>
     </target>
