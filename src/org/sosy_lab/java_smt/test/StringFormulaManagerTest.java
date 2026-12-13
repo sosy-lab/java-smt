@@ -1699,7 +1699,7 @@ public class StringFormulaManagerTest extends SolverBasedTest0.ParameterizedSolv
     assume()
         .withMessage("Solver %s runs endlessly on this task.", solverToUse())
         .that(solverToUse())
-        .isNoneOf(Solvers.Z3, Solvers.CVC5);
+        .isNotEqualTo(Solvers.Z3);
 
     requireVariableStringLiterals();
 
