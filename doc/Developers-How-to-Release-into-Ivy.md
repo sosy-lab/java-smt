@@ -195,9 +195,19 @@ The script requires exactly one of the following two options:
 The version for the published files is derived from the given option, i.e., `X.Y.Z` or `YYYY-MM-DD-HASH`.
 The option `-Dcvc5.version` must not be set.
 
+The optional option `-Dcvc5.versionSuffix=SUFFIX` appends a suffix to the version for the published files,
+e.g., `-Dcvc5.versionSuffix=-dev0` results in the version `X.Y.Z-dev0`.
+This allows us to publish the same version of CVC5 several times, e.g., after changes in our packaging.
+The suffix has no influence on which files of CVC5 are downloaded.
+
 To publish an official release of CVC5, execute the following command in the JavaSMT directory:
 ```bash
 ant publish-cvc5 -Dcvc5.releaseTag=cvc5-1.5.0
+```
+
+To publish the same release with a suffix for the version:
+```bash
+ant publish-cvc5 -Dcvc5.releaseTag=cvc5-1.5.0 -Dcvc5.versionSuffix=-dev0
 ```
 
 To publish a daily build of CVC5, execute the following command in the JavaSMT directory:

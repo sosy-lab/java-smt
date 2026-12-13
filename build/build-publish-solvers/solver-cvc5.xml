@@ -43,10 +43,14 @@ SPDX-License-Identifier: Apache-2.0
             Please specify a release tag such as -Dcvc5.releaseTag=cvc5-1.4.2. For daily builds, use -Dcvc5.dailyReleaseTag=XXX.
         </fail>
 
+        <!-- Optional suffix for the version of our release, e.g. -Dcvc5.versionSuffix=-dev0,
+             to distinguish several releases of the same version of CVC5. -->
+        <property name="cvc5.versionSuffix" value=""/>
+
         <!-- Set cvc5.version used in the names of our release -->
-        <property name="cvc5.version" value="${cvc5.dailyReleaseTag}" if:set="cvc5.dailyReleaseTag"/>
+        <property name="cvc5.version" value="${cvc5.dailyReleaseTag}${cvc5.versionSuffix}" if:set="cvc5.dailyReleaseTag"/>
         <loadresource property="cvc5.version" if:set="cvc5.releaseTag">
-            <concat>${cvc5.releaseTag}</concat>
+            <concat>${cvc5.releaseTag}${cvc5.versionSuffix}</concat>
             <filterchain>
                 <replaceregex pattern="^cvc5-" replace=""/>
             </filterchain>
@@ -129,7 +133,7 @@ SPDX-License-Identifier: Apache-2.0
         </exec>
         <!-- Get the git revision from CVC5 version -->
         <loadresource property="cvc5.gitVersion">
-            <concat>${cvc5.version}</concat>
+            <concat>${cvc5.dailyReleaseTag}</concat>
             <filterchain>
                 <replaceregex pattern="\d{4}-\d{2}-\d{2}-(.*)" replace="\1"/>
             </filterchain>
