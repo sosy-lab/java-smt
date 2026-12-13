@@ -182,20 +182,27 @@ case of an important bugfix). The binaries can be fetched and repackaged fully a
 CVC5 provides releases on GitHub (https://github.com/cvc5/cvc5/releases) for multiple platform,
 including Linux, Windows, and macOS (x64 and arm64). 
 The releases on GitHub include versioned releases and also daily builds for the last two days.
-Our build-script downloads daily build artifacts, extracts the native libraries and Java bindings, 
+Our build-script downloads the artifacts of a release, extracts the native libraries and Java bindings,
 and publishes them for JavaSMT.
 
-To publish a daily version of CVC5, execute the following command in the JavaSMT directory:
+The script requires exactly one of the following two options:
+- `-Dcvc5.releaseTag=cvc5-X.Y.Z` for an official release with version `X.Y.Z`,
+  where the value is the tag of the release on [GitHub](https://github.com/cvc5/cvc5/releases).
+- `-Dcvc5.dailyReleaseTag=YYYY-MM-DD-HASH` for a daily build,
+  where the value must match one of the builds listed
+  under the tag [latest](https://github.com/cvc5/cvc5/releases/tag/latest) on GitHub.
+
+The version for the published files is derived from the given option, i.e., `X.Y.Z` or `YYYY-MM-DD-HASH`.
+The option `-Dcvc5.version` must not be set.
+
+To publish an official release of CVC5, execute the following command in the JavaSMT directory:
 ```bash
-ant publish-cvc5 -Dcvc5.version=$CVC5_VERSION
+ant publish-cvc5 -Dcvc5.releaseTag=cvc5-1.5.0
 ```
 
-Where `CVC5_VERSION` must match one of the daily releases from
-their [GitHub](https://github.com/cvc5/cvc5/releases/tag/latest) website
-
-Example:
+To publish a daily build of CVC5, execute the following command in the JavaSMT directory:
 ```bash
-ant publish-cvc5 -Dcvc5.version=2025-03-31-34518c3
+ant publish-cvc5 -Dcvc5.dailyReleaseTag=2025-03-31-34518c3
 ```
 
 During the build process, our script automatically fetches binaries for Windows, Linux, and
