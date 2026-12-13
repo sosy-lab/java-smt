@@ -18,6 +18,10 @@ SPDX-License-Identifier: Apache-2.0
   `GLIBC_2.38` and `GLIBCXX_3.4.32` (e.g., Ubuntu 24.04).
   Bitwuzla removed the option `PP_CONTRADICTING_ANDS`, so it is rejected with an
   `InvalidConfigurationException` when given in `solver.bitwuzla.furtherOptions`.
+- Z3: updated to version `5.4.1`. As a consequence, Z3 on Windows now requires a
+  Visual C++ v14 Redistributable of version 14.5x or newer (Visual Studio 2026), which is not
+  shipped with JavaSMT. On macOS, Z3 now requires at least macOS 13.3 (previously 15.0).
+  The requirements on Linux are unchanged (`GLIBC_2.38` and `GLIBCXX_3.4.32`, e.g., Ubuntu 24.04).
 
 ### Yices
 
