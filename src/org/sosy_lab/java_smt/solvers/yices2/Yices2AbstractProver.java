@@ -10,7 +10,6 @@ package org.sosy_lab.java_smt.solvers.yices2;
 
 import com.google.common.base.Preconditions;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import com.sri.yices.Config;
 import com.sri.yices.Context;
 import com.sri.yices.Parameters;
 import com.sri.yices.Status;
@@ -22,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.sosy_lab.common.ShutdownNotifier;
 import org.sosy_lab.common.UniqueIdGenerator;
 import org.sosy_lab.common.collect.PathCopyingPersistentTreeMap;
@@ -35,6 +35,7 @@ import org.sosy_lab.java_smt.api.SolverException;
 import org.sosy_lab.java_smt.basicimpl.AbstractProverWithAllSat;
 import org.sosy_lab.java_smt.basicimpl.CachingModel;
 import org.sosy_lab.java_smt.basicimpl.ShutdownHook;
+import org.sosy_lab.java_smt.solvers.yices2.Yices2SolverContext.Yices2Parameters;
 
 /**
  * Info about the option {@link ProverOptions#GENERATE_UNSAT_CORE}: Yices provides the unsat core
@@ -52,10 +53,11 @@ import org.sosy_lab.java_smt.basicimpl.ShutdownHook;
 abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
     implements BasicProverEnvironment<T> {
 
-  static final Parameters DEFAULT_PARAMS = new Parameters(); // use default setting in the solver
-
   protected final Yices2FormulaCreator creator;
   protected final Context curEnv;
+
+  // Search parameters for all SAT checks in curEnv, or null to use the defaults of Yices for curEnv
+  private final @Nullable Parameters searchParameters;
 
   // Yices does not allow to PUSH when the stack is UNSAT.
   // Therefore, we need to keep track of all added constraints beyond that stack-level.
@@ -70,10 +72,11 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       Set<ProverOptions> pOptions,
       BooleanFormulaManager pBmgr,
       ShutdownNotifier pShutdownNotifier,
-      String pSolverType) {
+      Yices2Parameters pSolverParameters) {
     super(pOptions, pBmgr, pShutdownNotifier);
     creator = pCreator;
-    curEnv = newContext(pSolverType);
+    curEnv = pSolverParameters.newContext();
+    searchParameters = newSearchParameters(pSolverParameters);
     stack.push(PathCopyingPersistentTreeMap.of());
   }
 
@@ -86,13 +89,15 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
     return true;
   }
 
-  Context newContext(String solverType) {
-    try (var cfg = new Config()) {
-      cfg.set("solver-type", solverType);
-      cfg.set("mode", "interactive");
-      cfg.set("model-interpolation", "true");
-      return new Context(cfg);
+  private @Nullable Parameters newSearchParameters(Yices2Parameters options) {
+    if (options.parsedSearchParameters.isEmpty()) {
+      return null;
     }
+    Parameters params = new Parameters();
+    // Yices uses these defaults for a SAT check without parameters
+    params.defaultsForContext(curEnv);
+    options.parsedSearchParameters.forEach(params::setParam);
+    return params;
   }
 
   @SuppressWarnings("try")
@@ -160,14 +165,14 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       // calculate an unsat core
       unsat =
           !satCheckWithShutdownNotifier(
-              () -> curEnv.checkWithAssumptions(DEFAULT_PARAMS, getAllConstraints()),
+              () -> curEnv.checkWithAssumptions(searchParameters, getAllConstraints()),
               curEnv,
               shutdownNotifier);
 
     } else {
       unsat =
           !satCheckWithShutdownNotifier(
-              () -> curEnv.check(DEFAULT_PARAMS), curEnv, shutdownNotifier);
+              () -> curEnv.check(searchParameters), curEnv, shutdownNotifier);
 
       if (unsat && stackSizeToUnsat == Integer.MAX_VALUE) {
         stackSizeToUnsat = size();
@@ -196,7 +201,7 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
 
     final boolean isUnsat =
         !satCheckWithShutdownNotifier(
-            () -> curEnv.checkWithAssumptions(DEFAULT_PARAMS, uncapsulate(pAssumptions)),
+            () -> curEnv.checkWithAssumptions(searchParameters, uncapsulate(pAssumptions)),
             curEnv,
             shutdownNotifier);
     if (!isUnsat) {
@@ -219,7 +224,7 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
       // the SAT check now needs to be repeated to get a model
       curEnv.push();
       curEnv.assertFormulas(getAllConstraints());
-      curEnv.check();
+      curEnv.check(searchParameters);
       var model = curEnv.getModel();
       curEnv.pop();
       return new Yices2Model(model, this, creator);
@@ -263,6 +268,9 @@ abstract class Yices2AbstractProver<T> extends AbstractProverWithAllSat<T>
   public void close() {
     if (!closed) {
       curEnv.close();
+      if (searchParameters != null) {
+        searchParameters.close();
+      }
       stackSizeToUnsat = Integer.MAX_VALUE;
     }
     super.close();

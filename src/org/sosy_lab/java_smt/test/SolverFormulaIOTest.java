@@ -228,8 +228,6 @@ public class SolverFormulaIOTest extends SolverBasedTest0.ParameterizedSolverBas
 
   @Test
   public void valDumpTest() {
-    // Boolector will fail this anyway since bools are bitvecs for btor
-    TruthJUnit.assume().that(solver).isNotEqualTo(Solvers.BOOLECTOR);
     BooleanFormula tr1 = bmgr.makeBoolean(true);
     BooleanFormula tr2 = bmgr.makeBoolean(true);
     BooleanFormula fl1 = bmgr.makeBoolean(false);
@@ -263,7 +261,6 @@ public class SolverFormulaIOTest extends SolverBasedTest0.ParameterizedSolverBas
   @Test
   public void bvDumpTest() {
     requireBitvectors();
-    TruthJUnit.assume().that(solver).isNotEqualTo(Solvers.BOOLECTOR);
     BitvectorFormula f1 = bvmgr.makeVariable(8, "a");
     BitvectorFormula val = bvmgr.makeBitvector(8, 1);
     BooleanFormula formula = bvmgr.equal(f1, val);
@@ -528,9 +525,6 @@ public class SolverFormulaIOTest extends SolverBasedTest0.ParameterizedSolverBas
   }
 
   private void checkThatAssertIsInLastLine(String dump) {
-    // Boolector will fail this anyway since bools are bitvecs for btor
-    TruthJUnit.assume().that(solver).isNotEqualTo(Solvers.BOOLECTOR);
-
     String lastCommand = getLast(SMTLibTokenizer.of(dump).toImmutableList());
     assertWithMessage("last line(s) of <\n%s>", dump).that(lastCommand).startsWith("(assert ");
     assertWithMessage("last line(s) of <\n%s>", dump).that(lastCommand).endsWith(")");

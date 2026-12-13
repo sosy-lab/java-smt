@@ -119,7 +119,7 @@ class TraceBitvectorFormulaManager implements BitvectorFormulaManager {
   public BitvectorFormula smodulo(BitvectorFormula dividend, BitvectorFormula divisor) {
     return logger.logDef(
         "mgr.getBitvectorFormulaManager()",
-        "smodulo(%s, %s)".formatted(logger.toVariable(dividend), logger.toVariable(dividend)),
+        "smodulo(%s, %s)".formatted(logger.toVariable(dividend), logger.toVariable(divisor)),
         () -> delegate.smodulo(dividend, divisor));
   }
 
@@ -275,7 +275,7 @@ class TraceBitvectorFormulaManager implements BitvectorFormulaManager {
   public BitvectorFormula concat(BitvectorFormula prefix, BitvectorFormula suffix) {
     return logger.logDef(
         "mgr.getBitvectorFormulaManager()",
-        "concat(%s, %s)".formatted(logger.toVariable(prefix), logger.toVariable(prefix)),
+        "concat(%s, %s)".formatted(logger.toVariable(prefix), logger.toVariable(suffix)),
         () -> delegate.concat(prefix, suffix));
   }
 
