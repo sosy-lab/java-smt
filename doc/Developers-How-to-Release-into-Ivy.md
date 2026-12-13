@@ -182,12 +182,28 @@ case of an important bugfix). The binaries can be fetched and repackaged fully a
 CVC5 provides releases on GitHub (https://github.com/cvc5/cvc5/releases) for multiple platform,
 including Linux, Windows, and macOS (x64 and arm64). 
 The releases on GitHub include versioned releases and also daily builds for the last two days.
+Additionally, CVC5 publishes the Java bindings of its versioned releases
+on Maven Central (https://repo1.maven.org/maven2/io/github/cvc5/cvc5/).
 Our build-script downloads the artifacts of a release, extracts the native libraries and Java bindings,
 and publishes them for JavaSMT.
 
+For an official release, all files are taken from Maven Central:
+the Java bindings, the native libraries for all platforms, the sources, and the Javadoc.
+The Javadoc on Maven Central is generated with Java 21.
+This should not be a problem for JavaSMT with Java 17, because the documentation is only read and not executed,
+and IDEs prefer the sources, which we publish as well.
+For a daily build, the Java bindings and native libraries are taken from GitHub,
+and the sources and the Javadoc are built from the Git repository of CVC5.
+
+TODO: The files on Maven Central do not contain license files (`AUTHORS`, `COPYING`, `licenses/`),
+in contrast to the Java bindings of the releases on GitHub.
+We reported this in https://github.com/cvc5/cvc5/discussions/13354.
+Please check for newer releases whether the license files are included.
+
 The script requires exactly one of the following two options:
 - `-Dcvc5.releaseTag=cvc5-X.Y.Z` for an official release with version `X.Y.Z`,
-  where the value is the tag of the release on [GitHub](https://github.com/cvc5/cvc5/releases).
+  where the value is the tag of the release on [GitHub](https://github.com/cvc5/cvc5/releases)
+  and version `X.Y.Z` needs to be available on Maven Central.
 - `-Dcvc5.dailyReleaseTag=YYYY-MM-DD-HASH` for a daily build,
   where the value must match one of the builds listed
   under the tag [latest](https://github.com/cvc5/cvc5/releases/tag/latest) on GitHub.
