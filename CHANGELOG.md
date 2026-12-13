@@ -32,10 +32,11 @@ SPDX-License-Identifier: Apache-2.0
   (`io.github.cvc5:cvc5`), as an alternative to our artifact `org.sosy-lab:javasmt-solver-cvc5`.
   JavaSMT loads the native library from a file, so it needs to be extracted from the JAR of CVC5
   (see [Getting started](doc/Getting-started.md)).
-- For official releases of CVC5, the files in our Ivy repository are now taken unmodified from
+- For official releases of CVC5, the files in our Ivy repository are now taken from
   the release of CVC5 on Maven Central. As a consequence, sources and Javadoc of the Java bindings
-  include the classes that are generated when building CVC5 (e.g., `Kind`), and the JAR with the
-  Java bindings no longer contains the license files of CVC5
+  include the classes that are generated when building CVC5 (e.g., `Kind`).
+  The files are unmodified, except that we add the license files of CVC5 to the JAR with the
+  Java bindings and `COPYING` to the sources and Javadoc, because they are missing on Maven Central
   (see https://github.com/cvc5/cvc5/discussions/13354).
 
 ### Yices

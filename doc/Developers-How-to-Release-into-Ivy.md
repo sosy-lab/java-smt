@@ -187,18 +187,22 @@ on Maven Central (https://repo1.maven.org/maven2/io/github/cvc5/cvc5/).
 Our build-script downloads the artifacts of a release, extracts the native libraries and Java bindings,
 and publishes them for JavaSMT.
 
-For an official release, all files are taken from Maven Central:
+For an official release, the files are taken from Maven Central:
 the Java bindings, the native libraries for all platforms, the sources, and the Javadoc.
 The Javadoc on Maven Central is generated with Java 21.
 This should not be a problem for JavaSMT with Java 17, because the documentation is only read and not executed,
 and IDEs prefer the sources, which we publish as well.
+The files on Maven Central do not contain license files (`AUTHORS`, `COPYING`, `licenses/`),
+in contrast to the Java bindings of the releases on GitHub.
+The script therefore additionally downloads the Java bindings of the release from GitHub
+(`cvc5-Linux-arm64-java-api.jar`) and adds the license files from there to the JAR with the Java bindings,
+and `COPYING` to the sources and the Javadoc.
+The native libraries are published unmodified.
+TODO: Please check for newer releases whether the license files are included on Maven Central,
+and then remove this step from the script.
+See: https://github.com/cvc5/cvc5/discussions/13354
 For a daily build, the Java bindings and native libraries are taken from GitHub,
 and the sources and the Javadoc are built from the Git repository of CVC5.
-
-TODO: The files on Maven Central do not contain license files (`AUTHORS`, `COPYING`, `licenses/`),
-in contrast to the Java bindings of the releases on GitHub.
-We reported this in https://github.com/cvc5/cvc5/discussions/13354.
-Please check for newer releases whether the license files are included.
 
 The script requires exactly one of the following two options:
 - `-Dcvc5.releaseTag=cvc5-X.Y.Z` for an official release with version `X.Y.Z`,
