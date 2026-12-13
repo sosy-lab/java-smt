@@ -18,6 +18,25 @@ SPDX-License-Identifier: Apache-2.0
   `GLIBC_2.38` and `GLIBCXX_3.4.32` (e.g., Ubuntu 24.04).
   Bitwuzla removed the option `PP_CONTRADICTING_ANDS`, so it is rejected with an
   `InvalidConfigurationException` when given in `solver.bitwuzla.furtherOptions`.
+- CVC5: updated to version `1.5.0`.
+  CVC5 now releases its native memory via the garbage collection of Java. Additionally, JavaSMT
+  releases the native memory of a prover or a solver context immediately when it is closed.
+  Accessing a formula after closing its solver context now throws an `IllegalStateException`
+  instead of crashing the JVM.
+  The parser of CVC5 is stricter, e.g., `(_ bv-1 4)` is no longer accepted as a bitvector constant,
+  and ambiguous occurrences of overloaded symbols require a type cast via `as`.
+
+### CVC5
+
+- CVC5 can be used directly from the release of its developers on Maven Central
+  (`io.github.cvc5:cvc5`), as an alternative to our artifact `org.sosy-lab:javasmt-solver-cvc5`.
+  JavaSMT loads the native library from a file, so it needs to be extracted from the JAR of CVC5
+  (see [Getting started](doc/Getting-started.md)).
+- For official releases of CVC5, the files in our Ivy repository are now taken unmodified from
+  the release of CVC5 on Maven Central. As a consequence, sources and Javadoc of the Java bindings
+  include the classes that are generated when building CVC5 (e.g., `Kind`), and the JAR with the
+  Java bindings no longer contains the license files of CVC5
+  (see https://github.com/cvc5/cvc5/discussions/13354).
 
 ### Yices
 
