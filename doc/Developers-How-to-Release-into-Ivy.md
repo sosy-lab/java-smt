@@ -200,7 +200,8 @@ and `COPYING` to the sources and the Javadoc.
 The native libraries are published unmodified.
 TODO: Please check for newer releases whether the license files are included on Maven Central,
 and then remove this step from the script.
-See: https://github.com/cvc5/cvc5/discussions/13354
+See: https://github.com/cvc5/cvc5/discussions/13354.
+
 For a daily build, the Java bindings and native libraries are taken from GitHub,
 and the sources and the Javadoc are built from the Git repository of CVC5.
 

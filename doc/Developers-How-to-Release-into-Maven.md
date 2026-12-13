@@ -79,8 +79,10 @@ ant publish-to-maven-central -Dpublish.component=javasmt-yices2 -Dpublish.versio
 The developers of CVC5 publish the Java bindings of their official releases on Maven Central themselves
 (https://repo1.maven.org/maven2/io/github/cvc5/cvc5/, `io.github.cvc5:cvc5`),
 including one JAR per platform that contains the native library (e.g., classifier `linux-x86_64`).
-These are the same files that we publish into our Ivy repository for an official release of CVC5,
-except that we add the license files of CVC5 to the JARs.
+We publish the same contents into our Ivy repository for an official release of CVC5
+(with the native libraries extracted from the JARs per platform),
+except that we add the license files of CVC5 to the JAR with the Java bindings
+and `COPYING` to the sources and Javadoc JARs.
 JavaSMT works with these artifacts (see [Getting started](Getting-started.md)),
 thus we do not need to publish `javasmt-solver-cvc5` for official releases of CVC5 to Maven Central.
 JavaSMT loads the native library of CVC5 from a file, so users need to extract it from its JAR.
