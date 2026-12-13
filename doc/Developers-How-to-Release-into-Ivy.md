@@ -416,17 +416,12 @@ ant publish-optimathsat \
 
 ### Publishing Yices2
 
-Yices2 consists of two components: the solver binary and the Java components in JavaSMT.
-The Java components were split from the rest of JavaSMT because of the GPL.
-
-#### 1. Publishing the solver binary for Yices2
-
 We expect one of the Ubuntu docker images to be used for building Yices2. While it's possible to
 build the backend without the container, our build script relies on a preinstalled
 dependency that is already included when using the docker image. Without it, some paths
 would have to be changed, and the user would have to provide their own version of the dependency
 
-#### 1. Build the Yices binaries
+#### 1. Build the Yices binaries and publish them locally
 
 We provide a build script for Yices:
 ```shell
@@ -503,60 +498,20 @@ All of them except for the `clean` targets require the four flags for the revisi
   The JDK in `/dependencies` is kept.
   Use it before building another release.
 
-#### 2. Build the JavaSMT backend
+#### 2. Update JavaSMT
 
-In `solvers_ivy_conf/ivy_javasmt_yices2.xml` update the version of the `javasmt-solver-yices2`
-dependency:
-
-```xml
-<dependency org="org.sosy_lab" name="javasmt-solver-yices2" rev="2.8.0-prerelease" .../>
-```
-
-Then, in `lib/ivy.xml` start looking for the following section:
-
-```xml
-<!-- additional JavaSMT components with Solver Binaries -->
-<dependency org="org.sosy_lab" name="javasmt-yices2" rev="6.0.0-141-g04134287c" conf="runtime-yices2->runtime; contrib->sources,javadoc"/>        
-```
-
-Remove the dependency and replace it with a dependency on the solvers:
+In `lib/ivy.xml` update the version of the dependency on `javasmt-solver-yices2`:
 
 ```xml
 <dependency org="org.sosy_lab" name="javasmt-solver-yices2" rev="2.8.0-prerelease" conf="runtime-yices2->solver-yices2; contrib->sources,javadoc"/>
-<dependency org="org.sosy_lab" name="javasmt-solver-yices2" rev="2.8.0-prerelease" conf="runtime->solver-yices2; contrib->sources,javadoc"/>
 ```
 
-Then publish the Yices components of JavaSMT:
+#### 3. Publish the binaries
+
+Test the new version, then publish it to svn with the commands that `ant publish-yices2` printed:
 ```shell
-ant publish-artifacts-yices2
-```
-
-Finally, return the dependency in `ivy.xml` to its original form, but with the version updated:
-
-```xml
-<dependency org="org.sosy_lab" name="javasmt-yices2" rev="yices2.8-prerelease" conf="runtime-yices2->runtime; contrib->sources,javadoc"/>
-```
-
-Optionally, you may now publish a new version of JavaSMT:
-```shell
-ant publish -Dversion=yices-prerelease
-```
-
-#### 3. Publish the packages
-
-Test the new version, then publish it to svn:
-```shell
-# Publish Yices solver binaries
 svn add repository/org.sosy_lab/javasmt-solver-yices2/*-2.8.0-prerelease* repository/org.sosy_lab/javasmt-solver-yices2/*/*-2.8.0-prerelease*
-svn ci repository/org.sosy_lab/javasmt-solver-yices2 -m"publish version 2.8.0-prerelease of Yices Solver"
-
-# Publish Yices JavaSMT component
-svn add repository/org.sosy_lab/javasmt-yices2/*-yices2.8-prerelease* repository/org.sosy_lab/javasmt-yices2/*/*-yices2.8-prerelease*
-svn ci repository/org.sosy_lab/javasmt-yices2 -m"publish version yices2.8-prerelease of Yices Solver"
-
-# (Optional) Publish JavaSMT
-svn add *-yices-prerelease*
-svn ci -m"publish version yices-prerelease of JavaSMT Solver Library"
+svn ci repository/org.sosy_lab/javasmt-solver-yices2 -m"publish version 2.8.0-prerelease of Yices Solver (...)"
 ```
 
 [Ivy Repository]: http://www.sosy-lab.org/ivy/org.sosy_lab/

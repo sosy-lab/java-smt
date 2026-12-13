@@ -19,12 +19,6 @@ SPDX-License-Identifier: Apache-2.0
     <!-- We set the module name for JavaSMT Jars using this variable. This should NEVER be changed! -->
     <property name="javasmt.module.name" value="org.sosy_lab.java_smt"/>
 
-    <!-- Yices2 is under GPL3 and has to be separated from Apache2-licensed software. -->
-    <property name="yices2Sources" value="org/sosy_lab/java_smt/solvers/yices2/**.java"/>
-    <property name="yices2Classes" value="org/sosy_lab/java_smt/solvers/yices2/**.class"/>
-    <!-- We set the module name for JavaSMT-Yices2 Jars using this variable. This should NEVER be changed! -->
-    <property name="javasmt.yices2.module.name" value="org.sosy_lab.java_smt.solvers.yices2"/>
-
     <!-- one configuration per solver -->
     <property name="ivy.solver.configurations" value="
         runtime-bitwuzla,
@@ -44,10 +38,7 @@ SPDX-License-Identifier: Apache-2.0
     <property name="ivy.configurations" value="build, ${ivy.configuration.main}, ${ivy.solver.configurations}, test, format-source, checkstyle, spotbugs"/>
     <property name="ivy.solver.dist.dir" value="dist"/> <!-- removable directory for publishing solver libraries -->
     <property name="package" value="java_smt"/>
-    <property name="jar.excludes" value="**/*Test.class **/*Test$*.class ${yices2Classes} **/*smt2"/>
-    <property name="jar.sources.excludes" value="**/*Test.java ${yices2Sources}"/>
-    <property name="jar.excludesInYices2Jar" value=""/> <!-- only excluded in the Jar for Yices2 bindings -->
-    <property name="documentation.options.excludes" value="${yices2Classes} ${yices2Sources}"/>
+    <property name="jar.excludes" value="**/*Test.class **/*Test$*.class **/*smt2"/>
     <property name="ivy.contrib.present" value="true"/> <!-- always download sources -->
     <property name="documentation.javadoc.exclude" value="org/sosy_lab/java_smt/solvers/**/*"/>
 

@@ -45,7 +45,6 @@ SPDX-License-Identifier: Apache-2.0
 
         Usage:
           ant publish-to-maven-central -Dpublish.component=javasmt-solver-z3 -Dpublish.version=4.16.0
-          ant publish-to-maven-central -Dpublish.component=javasmt-yices2 -Dpublish.version=6.0.0-141-g04134287c
           ant publish-to-maven-central -Dpublish.component=java-smt -Dpublish.version=5.0.0
 
         For testing without upload, add option '-Dpublish.upload=false'.
@@ -71,7 +70,7 @@ SPDX-License-Identifier: Apache-2.0
     <property name="publish.upload" value="true"/>
 
     <target name="init-maven-central" depends="load-ivy">
-        <fail message="Please provide -Dpublish.component (e.g., javasmt-solver-z3, javasmt-yices2, java-smt)">
+        <fail message="Please provide -Dpublish.component (e.g., javasmt-solver-z3, java-smt)">
             <condition><not><isset property="publish.component"/></not></condition>
         </fail>
         <fail message="Please provide -Dpublish.version (e.g., 4.12.2)">
@@ -95,10 +94,6 @@ SPDX-License-Identifier: Apache-2.0
         <!--
             Get POM template for publication.
             Each component can have a different metadata, license, authors,... -->
-        <condition property="pom.template"
-                   value="solvers_maven_conf/maven_${publish.component}_pom_template.xml">
-            <equals arg1="${publish.component}" arg2="javasmt-yices2"/>
-        </condition>
         <loadresource property="publish.short-name">
             <string value="${publish.component}"/>
             <filterchain>
@@ -254,7 +249,7 @@ SPDX-License-Identifier: Apache-2.0
             It is unclear how Ivy handles multiple configurations with overlapping artifacts,
             but the result is valid: All solver-independent artifacts are included with scope
             'compile' and all solver-related artifacts are included as well with scope 'optional'.
-            This approach works well for publishing JavaSMT and also for JavaSMT-Yices2.
+            This approach works well for publishing JavaSMT.
         -->
         <ivy:makepom ivyfile="${ivy.resolved.file}"
                      pomfile="${bundle.pom.file}"
