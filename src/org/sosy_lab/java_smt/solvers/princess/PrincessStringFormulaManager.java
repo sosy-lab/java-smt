@@ -37,9 +37,13 @@ class PrincessStringFormulaManager
 
   @Override
   protected IExpression makeStringImpl(String value) {
+    // Princess only supports the Unicode characters U+0000 to U+FFFF (the Basic Multilingual
+    // Plane), i.e., code points above 0xFFFF are not supported. Java represents all other
+    // characters as surrogate pairs (two chars). Princess would handle each of them as two
+    // characters, i.e., as a String of length 2 instead of 1. Thus, we reject such Strings.
+    // TODO Report to the developers: https://github.com/sosy-lab/java-smt/issues/773
     checkArgument(!containsSurrogatePair(value), "Princess does not support surrogate pairs.");
-    IExpression strExpr = PrincessEnvironment.stringTheory.string2Term(value);
-    return getFormulaCreator().getEnv().simplify(strExpr); // simplify MOD in chars
+    return PrincessEnvironment.stringTheory.string2Term(value);
   }
 
   /** returns whether any character of the string is part of a surrogate pair. */
@@ -173,6 +177,9 @@ class PrincessStringFormulaManager
     // Precondition: Both bounds must be single character Strings
     // Princess already checks that the lower bound is smaller than the upper bound and returns the
     // empty language otherwise.
+    // TODO Check whether the precondition can be removed with the next Ostrich release. Ostrich
+    //  plans to return the empty language for non-singleton bounds, as required by SMT-LIB:
+    //  https://github.com/uuverifiers/ostrich/issues/123
     ITerm one = new IIntLit(IdealInt.apply(1));
     IFormula cond =
         new IBinFormula(
