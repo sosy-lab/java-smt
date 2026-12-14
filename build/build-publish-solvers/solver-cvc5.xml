@@ -95,16 +95,22 @@ SPDX-License-Identifier: Apache-2.0
         <!-- The Java bindings on Maven Central do not bundle a binary, so there is nothing to remove (in contrast to daily builds). -->
         <get src="${cvc5.mavenUrl}/cvc5-${cvc5.releaseVersion}.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}.jar" verbose="true"/>
         <!-- TODO: https://github.com/cvc5/cvc5/discussions/13354
-             The files on Maven Central do not contain license files (AUTHORS, COPYING, licenses/),
+             The files on Maven Central do not contain the license files of CVC5 (AUTHORS, COPYING, licenses/),
              in contrast to the Java bindings of the releases on GitHub.
              Thus, we add the license files from the Java bindings of the same release on GitHub.
-             The build fails for duplicate files as soon as Maven Central provides the license files;
-             then remove this step and publish the files from Maven Central unmodified. -->
+             For newer releases, check whether the JARs on Maven Central contain the license files of CVC5.
+             The build fails for duplicate files if they appear at the paths that we add
+             (AUTHORS, COPYING, licenses/* in the JAR with the Java bindings,
+             META-INF/COPYING in the JARs with sources and Javadoc).
+             License files at other paths (e.g., META-INF/LICENSE) are not detected and need a manual check.
+             If the license files are included, remove this step and publish the files from Maven Central unmodified. -->
         <get src="${cvc5.releaseUrl}/cvc5-Linux-arm64-java-api.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-java-api.jar" verbose="true"/>
         <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar" duplicate="fail">
             <!-- We add the JAR from Maven Central in two parts, the manifest first and then all other files.
-                 Otherwise, the manifest is no longer at the beginning of the new JAR,
-                 and tools that read a JAR as stream (e.g., JarInputStream) do not find it. -->
+                 Ant writes the directory entries of a zipfileset before its files. If the JAR contains
+                 further directory entries (as the JARs with sources and Javadoc do), the manifest would
+                 otherwise no longer be at the beginning of the new JAR, and tools that read a JAR as stream
+                 (e.g., JarInputStream) would not find it. -->
             <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}.jar" includes="META-INF/MANIFEST.MF"/>
             <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}.jar" excludes="META-INF/MANIFEST.MF"/>
             <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-java-api.jar" includes="AUTHORS, COPYING, licenses/*"/>
@@ -121,9 +127,9 @@ SPDX-License-Identifier: Apache-2.0
             </condition>
         </fail>
 
-        <!-- Sources and Javadoc are not part of the release on GitHub. On Maven Central, they include
-             the classes that are generated when building CVC5 (e.g., Kind), but no license file (see TODO above).
-             We add COPYING as for daily builds. -->
+        <!-- The release on GitHub has no JARs with sources or Javadoc. The JARs with sources and Javadoc
+             on Maven Central include the classes that are generated when building CVC5 (e.g., Kind),
+             but not the license of CVC5 (see TODO above). We add COPYING as META-INF/COPYING, as for daily builds. -->
         <get src="${cvc5.mavenUrl}/cvc5-${cvc5.releaseVersion}-sources.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-sources.jar" verbose="true"/>
         <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}-sources.jar" duplicate="fail">
             <!-- Two parts to keep the manifest at the beginning, see above. -->
@@ -189,7 +195,10 @@ SPDX-License-Identifier: Apache-2.0
         <get src="${cvc5.url}/cvc5-Linux-arm64-java-api${cvc5.download.suffix}.jar" dest="${cvc5.downloads}/cvc5-${cvc5.version}.jar" verbose="true"/>
         <!-- Remove bundled binary -->
         <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar">
+            <!-- Two parts to keep the manifest at the beginning, as for official releases above. -->
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.version}.jar" includes="META-INF/MANIFEST.MF"/>
             <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.version}.jar">
+                <exclude name="META-INF/MANIFEST.MF"/>
                 <exclude name="cvc5-libs/**/*"/>
             </zipfileset>
         </zip>

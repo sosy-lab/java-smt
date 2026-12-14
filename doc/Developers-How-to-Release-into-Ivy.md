@@ -179,7 +179,7 @@ ant publish-cvc4 -Dcvc4.path=/workspace/CVC4-archived -Dcvc4.customRev=1.8.1
 
 We prefer to use the official CVC5 binaries, please build from source only if necessary (e.g., in
 case of an important bugfix). The binaries can be fetched and repackaged fully automatically.
-CVC5 provides releases on GitHub (https://github.com/cvc5/cvc5/releases) for multiple platform,
+CVC5 provides releases on GitHub (https://github.com/cvc5/cvc5/releases) for multiple platforms,
 including Linux, Windows, and macOS (x64 and arm64). 
 The releases on GitHub include versioned releases and also daily builds for the last two days.
 Additionally, CVC5 publishes the Java bindings of its versioned releases
@@ -192,18 +192,24 @@ the Java bindings, the native libraries for all platforms, the sources, and the 
 The Javadoc on Maven Central is generated with Java 21.
 This should not be a problem for JavaSMT with Java 17, because the documentation is only read and not executed,
 and IDEs prefer the sources, which we publish as well.
-The files on Maven Central do not contain license files (`AUTHORS`, `COPYING`, `licenses/`),
+The files on Maven Central do not contain the license files of CVC5 (`AUTHORS`, `COPYING`, `licenses/`),
 in contrast to the Java bindings of the releases on GitHub.
 The script therefore additionally downloads the Java bindings of the release from GitHub
 (`cvc5-Linux-arm64-java-api.jar`) and adds the license files from there to the JAR with the Java bindings,
-and `COPYING` to the sources and the Javadoc.
+and `COPYING` (as `META-INF/COPYING`) to the JARs with sources and Javadoc.
 The native libraries are published unmodified.
-TODO: Please check for newer releases whether the license files are included on Maven Central,
+TODO: For newer releases, check whether the JARs on Maven Central contain the license files of CVC5,
 and then remove this step from the script.
+The script fails for duplicate files if they appear at the paths that we add.
+License files at other paths (e.g., `META-INF/LICENSE`) are not detected, so please check the JARs manually.
 See: https://github.com/cvc5/cvc5/discussions/13354.
 
 For a daily build, the Java bindings and native libraries are taken from GitHub,
 and the sources and the Javadoc are built from the Git repository of CVC5.
+The script removes the bundled native library from the JAR with the Java bindings.
+
+Whenever the script rebuilds a JAR of CVC5 (for official releases and for daily builds),
+it keeps the manifest at the beginning of the JAR, such that tools that read a JAR as stream find it.
 
 The script requires exactly one of the following two options:
 - `-Dcvc5.releaseTag=cvc5-X.Y.Z` for an official release with version `X.Y.Z`,
@@ -237,7 +243,7 @@ ant publish-cvc5 -Dcvc5.dailyReleaseTag=2025-03-31-34518c3
 ```
 
 During the build process, our script automatically fetches binaries for Windows, Linux, and
-maxOS on x64 and arm64 and repackages them to be used in JavaSMT.
+macOS on x64 and arm64 and stores them under the file names expected by JavaSMT.
 
 
 ### Publishing OpenSMT

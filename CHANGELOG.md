@@ -35,7 +35,7 @@ SPDX-License-Identifier: Apache-2.0
 - For official releases of CVC5, the files in our Ivy repository are now taken from
   the release of CVC5 on Maven Central. As a consequence, sources and Javadoc of the Java bindings
   include the classes that are generated when building CVC5 (e.g., `Kind`).
-  Their contents are unmodified, except that we add the license files of CVC5 to the JAR with the
+  The contents of these files are unmodified, except that we add the license files of CVC5 to the JAR with the
   Java bindings and `COPYING` to the sources and Javadoc, because they are missing on Maven Central
   (see https://github.com/cvc5/cvc5/discussions/13354).
 
