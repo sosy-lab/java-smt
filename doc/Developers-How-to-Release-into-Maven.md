@@ -76,22 +76,24 @@ ant publish-to-maven-central -Dpublish.component=javasmt-yices2 -Dpublish.versio
 
 ### CVC5
 
+We publish `javasmt-solver-cvc5` to Maven Central in the same way as the other solvers,
+for official releases and for daily builds of CVC5:
+
+```bash
+ant publish-to-maven-central -Dpublish.component=javasmt-solver-cvc5 -Dpublish.version=1.5.0
+```
+
 The developers of CVC5 publish the Java bindings of their official releases on Maven Central themselves
 (https://repo1.maven.org/maven2/io/github/cvc5/cvc5/, `io.github.cvc5:cvc5`),
 including one JAR per platform that contains the native library (e.g., classifier `linux-x86_64`).
-We publish the same contents into our Ivy repository for an official release of CVC5
-(with the native libraries extracted from the JARs per platform),
-except that we add the license files of CVC5 to the JAR with the Java bindings
-and `COPYING` to the sources and Javadoc JARs.
-JavaSMT works with these artifacts (see [Getting started](Getting-started.md)),
-thus we do not need to publish `javasmt-solver-cvc5` for official releases of CVC5 to Maven Central.
-JavaSMT loads the native library of CVC5 from a file, so users need to extract it from its JAR.
-
-Please note:
+JavaSMT works with these artifacts as well (see [Getting started](Getting-started.md)).
+We still publish our own artifact for the following reasons:
+- JavaSMT loads the native library of CVC5 from a file and does not use the loading mechanism of CVC5.
+  Our artifact provides the native libraries as separate files, as for the other solvers,
+  whereas users of the artifacts of CVC5 need to extract the library from its JAR.
 - Daily builds of CVC5 are not available on Maven Central.
-  If JavaSMT depends on a daily build, we still need to publish `javasmt-solver-cvc5` in that version.
 - The POM of JavaSMT is generated from `lib/ivy.xml` and lists `org.sosy-lab:javasmt-solver-cvc5`
-  as optional dependency, even if we do not publish that version to Maven Central.
+  as optional dependency, so this artifact needs to exist in the version that JavaSMT uses.
 
 ### Testing and Debugging
 - To prepare the bundle without uploading, add `-Dpublish.upload=false`.

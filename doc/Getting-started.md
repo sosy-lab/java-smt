@@ -135,12 +135,12 @@ The second dependency is a JAR that contains the native library for one platform
 <dependency>
   <groupId>io.github.cvc5</groupId>
   <artifactId>cvc5</artifactId>
-  <version>1.4.2</version>
+  <version>1.5.0</version>
 </dependency>
 <dependency>
   <groupId>io.github.cvc5</groupId>
   <artifactId>cvc5</artifactId>
-  <version>1.4.2</version>
+  <version>1.5.0</version>
   <classifier>linux-x86_64</classifier>
 </dependency>
 ```
