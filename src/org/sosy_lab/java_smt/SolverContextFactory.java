@@ -58,12 +58,28 @@ public class SolverContextFactory {
     SMTINTERPOL,
     Z3,
     Z3_WITH_INTERPOLATION,
+
+    /**
+     * Princess, together with two solvers that build on it and are chosen automatically:
+     *
+     * <ul>
+     *   <li><a href="https://github.com/uuverifiers/ostrich">Ostrich</a> for the theory of strings,
+     *       used for all formulas created via {@link
+     *       org.sosy_lab.java_smt.api.FormulaManager#getStringFormulaManager()}.
+     *   <li><a href="https://github.com/uuverifiers/eldarica">Eldarica</a> for solving Horn
+     *       clauses, used for all provers created via {@link
+     *       SolverContext#newHornProverEnvironment}. Eldarica is not part of the default
+     *       dependencies of Princess in JavaSMT and needs to be added to the classpath (Ivy
+     *       configuration {@code runtime-eldarica}).
+     * </ul>
+     */
     PRINCESS,
+
     BOOLECTOR,
     CVC4,
     CVC5,
     YICES2,
-    BITWUZLA
+    BITWUZLA,
   }
 
   @Option(secure = true, description = "Export solver queries in SmtLib format into a file.")

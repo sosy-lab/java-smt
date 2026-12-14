@@ -21,6 +21,7 @@ import org.sosy_lab.common.log.LogManager;
 import org.sosy_lab.java_smt.SolverContextFactory;
 import org.sosy_lab.java_smt.SolverContextFactory.Solvers;
 import org.sosy_lab.java_smt.api.FormulaManager;
+import org.sosy_lab.java_smt.api.HornProverEnvironment;
 import org.sosy_lab.java_smt.api.InterpolatingProverEnvironment;
 import org.sosy_lab.java_smt.api.OptimizationProverEnvironment;
 import org.sosy_lab.java_smt.api.ProverEnvironment;
@@ -121,6 +122,24 @@ public class SynchronizedSolverContext implements SolverContext {
       // if (useSeperateProvers) { }
       return new SynchronizedOptimizationProverEnvironment(
           delegate.newOptimizationProverEnvironment(pOptions), delegate);
+    }
+  }
+
+  @SuppressWarnings("resource")
+  @Override
+  public HornProverEnvironment newHornProverEnvironment(ProverOptions... options) {
+    synchronized (sync) {
+      if (useSeperateProvers) {
+        SolverContext otherContext = createOtherContext();
+        return new SynchronizedHornProverEnvironmentWithContext(
+            otherContext.newHornProverEnvironment(options),
+            sync,
+            delegate.getFormulaManager(),
+            otherContext.getFormulaManager());
+      } else {
+        return new SynchronizedHornProverEnvironment(
+            delegate.newHornProverEnvironment(options), delegate);
+      }
     }
   }
 

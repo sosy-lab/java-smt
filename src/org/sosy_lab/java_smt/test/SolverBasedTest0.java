@@ -365,6 +365,13 @@ public abstract class SolverBasedTest0 {
         .isNotEqualTo(Solvers.YICES2);
   }
 
+  protected final void requireHorn() {
+    assume()
+        .withMessage("Solver %s does not yet support solving horn clauses", solverToUse())
+        .that(solverToUse())
+        .isEqualTo(Solvers.PRINCESS);
+  }
+
   @SuppressWarnings("CheckReturnValue")
   protected final void requireFPToBitvector() {
     requireFloats();

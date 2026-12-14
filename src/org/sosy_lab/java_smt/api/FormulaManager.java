@@ -97,6 +97,10 @@ public interface FormulaManager {
   /**
    * Returns the String Theory.
    *
+   * <p>For {@link org.sosy_lab.java_smt.SolverContextFactory.Solvers#PRINCESS}, the string solver
+   * <a href="https://github.com/uuverifiers/ostrich">Ostrich</a> is chosen automatically for this
+   * theory.
+   *
    * @throws UnsupportedOperationException If the theory is not supported by the solver.
    */
   StringFormulaManager getStringFormulaManager();

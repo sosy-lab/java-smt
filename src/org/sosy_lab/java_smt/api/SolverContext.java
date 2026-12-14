@@ -91,6 +91,19 @@ public interface SolverContext extends AutoCloseable {
   OptimizationProverEnvironment newOptimizationProverEnvironment(ProverOptions... options);
 
   /**
+   * Create a fresh new {@link HornProverEnvironment} for solving horn clauses.
+   *
+   * <p>Horn solving is currently only available for {@link Solvers#PRINCESS}, where the Horn solver
+   * <a href="https://github.com/uuverifiers/eldarica">Eldarica</a> is chosen automatically.
+   * Eldarica needs to be available on the classpath in addition to Princess.
+   *
+   * @param options Options specified for the prover environment. All the options specified in
+   *     {@link ProverOptions} are turned off by default.
+   * @throws UnsupportedOperationException If the solver does not support solving horn clauses.
+   */
+  HornProverEnvironment newHornProverEnvironment(ProverOptions... options);
+
+  /**
    * Get version information out of the solver.
    *
    * <p>In most cases, the version contains the name of the solver followed by some numbers and

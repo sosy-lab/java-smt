@@ -17,7 +17,7 @@ Our infrastructure is designed to resolve artifacts from our [Ivy repository](ht
 
 Make sure that all necessary dependency libraries are already released on Maven Central
 before (or shortly after) publishing a new version of JavaSMT.
-Dependencies like `SMTInterpol`, `Princess`, and `SoSy-Lab Common` need to be available via Maven in the correct version.
+Dependencies like `SMTInterpol`, `Princess`, `Eldarica`, and `SoSy-Lab Common` need to be available via Maven in the correct version.
 
 ## Automation vs. Manual Steps
 
