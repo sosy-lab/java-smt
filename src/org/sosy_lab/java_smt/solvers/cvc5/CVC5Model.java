@@ -151,6 +151,7 @@ class CVC5Model extends AbstractModel<Term, Sort, TermManager> {
    * @return A list of value assignments for all elements in the array, including nested arrays
    * @throws CVC5ApiException If CVC5 API calls fail
    */
+  @SuppressWarnings("resource") // the TermManager is closed by the solver context
   private List<ValueAssignment> buildArrayAssignments(Term expr, Term value)
       throws CVC5ApiException {
     // CVC5 returns values such as "(Store (Store ... i1,1 e1,1) i1,0 e1,0)" where the i1,x match

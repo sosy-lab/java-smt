@@ -1252,19 +1252,20 @@ public class CVC5NativeAPITest {
 
   @Test
   public void termAccessAfterModelClosed() throws CVC5ApiException {
-    Solver secondSolver = createEnvironment();
-    Term v = termManager.mkConst(termManager.getIntegerSort(), "v");
-    Term one = termManager.mkInteger(1);
-    Term eq = termManager.mkTerm(Kind.EQUAL, v, one); // v==1
+    try (Solver secondSolver = createEnvironment()) {
+      Term v = termManager.mkConst(termManager.getIntegerSort(), "v");
+      Term one = termManager.mkInteger(1);
+      Term eq = termManager.mkTerm(Kind.EQUAL, v, one); // v==1
 
-    secondSolver.assertFormula(eq);
-    Result result = secondSolver.checkSat();
-    assertThat(result.isSat()).isTrue();
+      secondSolver.assertFormula(eq);
+      Result result = secondSolver.checkSat();
+      assertThat(result.isSat()).isTrue();
 
-    Term valueV = secondSolver.getValue(v);
-    Preconditions.checkNotNull(valueV);
+      Term valueV = secondSolver.getValue(v);
+      Preconditions.checkNotNull(valueV);
 
-    System.out.println(valueV);
+      // System.out.println(valueV);
+    }
   }
 
   @Test
