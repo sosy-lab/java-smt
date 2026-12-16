@@ -47,6 +47,8 @@ against `src/`, run it with `-Djava.library.path="$PWD"`, and pass a SMTLIB2-com
 
 CMake downloads OpenSMT 2.9.2 automatically and builds it as part of `./build.sh`.
 
+TODO: Add description for 'ant build-golem-jni/build' and 'ant golem-test'
+
 For example: 
 ```Java
 String[] argv = {"golem", "--print-witness", "path/to/example.smt2"};

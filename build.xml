@@ -31,6 +31,7 @@ SPDX-License-Identifier: Apache-2.0
         runtime-boolector,
         runtime-cvc4,
         runtime-cvc5,
+        runtime-golem,
         runtime-mathsat,
         runtime-opensmt,
         runtime-optimathsat,
@@ -83,6 +84,7 @@ SPDX-License-Identifier: Apache-2.0
     <!-- Only the libraries (without classes of JavaSMT), needed for collecting options of only some classes -->
     <path id="classpath.libraries">
         <fileset dir="${ivy.lib.dir}" includes="runtime-*/*.jar test/*.jar build/error_prone_annotations.jar"/>
+        <pathelement location="build/golem-jni.jar"/>
     </path>
 
     <!-- Needs to include all annotation processors and error-prone -->
@@ -103,14 +105,25 @@ SPDX-License-Identifier: Apache-2.0
             <fileset dir="lib/native/source/libmathsat5j" includes="*.so *.dll *.o"/>
             <fileset dir="lib/native/source/libbitwuzla" includes="install-linux/ install-linux-x64/ install-linux-arm64/ install-windows/ install-windows-x64/ build/ doc/ *.so *.dll bitwuzla_wrap.o libbitwuzla.nopatch/"/>
             <fileset dir="lib/native/source/opensmt" includes="build/ doc/ install-linux-x64/ install-linux-arm64/ *.o *.so version.h"/>
+            <fileset dir="lib/native/source/golem" includes="build/ doc/ install-linux-x64/ install-linux-arm64/ *.o *.so version.h"/>
         </delete>
     </target>
 
-    <target name="build" depends="build-project, collect-options" description="Build"/>
+    <target name="build" depends="build-golem-jni, build-project, collect-options" description="Build"/>
 
     <target name="dist" depends="jar, sources, javadoc-jar" description="Make a distributable release"/>
 
     <target name="tests" depends="unit-tests-coverage" description="Run all tests"/>
+
+    <!-- Necessary temp/intermediary target due to conflicts on macOS with Linux VM
+         IntelliJ's runner is executed on macOS and expects .dylib -->
+    <target name="golem-test" depends="build, load-junit, init-unit-tests" description="Run only Golem unit tests">
+        <junit fork="true" printsummary="on" haltonfailure="yes">
+            <classpath refid="classpath"/>
+            <sysproperty key="java.library.path" value="lib/native/source/golem"/>
+            <test name="org.sosy_lab.java_smt.solvers.opensmt.GolemNativeTests"/>
+        </junit>
+    </target>
 
     <target name="publish" depends="tests, dist, publish-artifacts" description="Publish current version of JavaSMT to Ivy repository" />
 
@@ -134,4 +147,14 @@ SPDX-License-Identifier: Apache-2.0
     <target name="build-dependencies" depends="init, resolve-dependencies"/>
 
     <target name="standard-checks" depends="tests, spotbugs, checkstyle, javadoc"/>
+
+    <!-- Golem temp/intermediary target -->
+    <target name="build-golem-jni">
+        <mkdir dir = "build/golem-jni"/>
+        <javac srcdir="lib/native/source/golem/src"
+               destdir="build/golem-jni"
+               includeantruntime="false"/>
+        <jar destfile="build/golem-jni.jar" basedir="build/golem-jni"/>
+    </target>
+
 </project>
