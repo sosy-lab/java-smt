@@ -127,6 +127,28 @@ The XML snippets for other solvers available via Maven,
 such as `Boolector`, `CVC4`, `CVC5`, `OpenSMT`, `Princess`, and `Yices2`,
 can be found in the [`POM file`](Example-Maven-Project/pom.xml) of our [`Example-Maven-Project`](Example-Maven-Project).
 
+CVC5 can also be used directly from the release of its developers on Maven Central,
+if the version matches the version of CVC5 that JavaSMT was built for.
+The second dependency is a JAR that contains the native library for one platform:
+
+```xml
+<dependency>
+  <groupId>io.github.cvc5</groupId>
+  <artifactId>cvc5</artifactId>
+  <version>1.5.0</version>
+</dependency>
+<dependency>
+  <groupId>io.github.cvc5</groupId>
+  <artifactId>cvc5</artifactId>
+  <version>1.5.0</version>
+  <classifier>linux-x86_64</classifier>
+</dependency>
+```
+
+JavaSMT loads the native library of CVC5 from a file and does not use the loading mechanism of CVC5.
+Thus, the library (e.g., `cvc5-libs/linux/x86_64/libcvc5jni.so`) needs to be extracted from its JAR
+and placed in a directory where JavaSMT finds it, in the same way as the libraries of other solvers.
+
 If you are not using Linux, but Windows or macOS, or if you want to use a different architecture,
 such as `arm64`, you might need to set the dependencies accordingly, e.g.,
 change the type from `so` to `dll` (for Windows) or `dylib` (for macOS),

@@ -53,6 +53,11 @@ class CVC5Parser {
   }
 
   List<Term> parseAll(String pSmtQuery) {
+    // CVC5 frees native memory via the garbage collection of Java, so closing objects is not
+    // strictly needed, but it frees their native memory immediately.
+    // The symbol manager, the solver, and the parser are only needed for parsing,
+    // so we close them at the end of the try-block.
+    // We do not close the TermManager, as this would also free the terms etc.
     try (SymbolManager symbolManager = new SymbolManager(creator.getEnv());
         Solver parseSolver = new Solver(creator.getEnv());
         InputParser parser = getParser(symbolManager, parseSolver)) {

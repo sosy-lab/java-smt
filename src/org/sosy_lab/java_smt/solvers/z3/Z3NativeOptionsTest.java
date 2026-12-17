@@ -420,21 +420,45 @@ public class Z3NativeOptionsTest extends SolverBasedTest0 {
     assertThrows(
         UnsupportedOperationException.class,
         () -> context.newProverEnvironment(ProverOptions.GENERATE_UNSAT_CORE));
-    assertThrows(
-        UnsupportedOperationException.class,
-        () -> context.newProverEnvironment(ProverOptions.GENERATE_UNSAT_CORE_OVER_ASSUMPTIONS));
+  }
+
+  @Test
+  public void unsatCoresOverAssumptionsWithSimplifiersTest()
+      throws InvalidConfigurationException, SolverException, InterruptedException {
+    setAdditionalConfigOptionForSolver("solver.z3.simplifiers", SIMPLIFIERS);
+    IntegerFormula x = imgr.makeVariable("x");
+    BooleanFormula a = bmgr.makeVariable("a");
+    BooleanFormula b = bmgr.makeVariable("b");
+    BooleanFormula c = bmgr.makeVariable("c");
+    try (ProverEnvironment prover =
+        context.newProverEnvironment(ProverOptions.GENERATE_UNSAT_CORE_OVER_ASSUMPTIONS)) {
+      // We push() before adding constraints, see simplifierApplicationTest.
+      prover.push();
+      prover.addConstraint(bmgr.implication(a, imgr.equal(x, imgr.makeNumber(1))));
+      prover.addConstraint(bmgr.implication(b, imgr.equal(x, imgr.makeNumber(2))));
+      prover.addConstraint(bmgr.implication(c, imgr.greaterThan(x, imgr.makeNumber(0))));
+      assertThat(prover.unsatCoreOverAssumptions(ImmutableList.of(a, c))).isEmpty();
+      assertThat(prover.unsatCoreOverAssumptions(ImmutableList.of(a, b, c)).orElseThrow())
+          .containsExactly(a, b);
+    }
   }
 
   @Test
   public void assumptionsWithSimplifiersTest()
-      throws InvalidConfigurationException, InterruptedException {
+      throws InvalidConfigurationException, SolverException, InterruptedException {
     setAdditionalConfigOptionForSolver("solver.z3.simplifiers", SIMPLIFIERS);
     IntegerFormula x = imgr.makeVariable("x");
+    BooleanFormula a = bmgr.makeVariable("a");
     try (ProverEnvironment prover = context.newProverEnvironment()) {
+      // We push() before adding constraints, see simplifierApplicationTest.
+      prover.push();
       prover.addConstraint(imgr.equal(x, imgr.makeNumber(1)));
-      assertThrows(
-          UnsupportedOperationException.class,
-          () -> prover.isUnsatWithAssumptions(ImmutableList.of(imgr.equal(x, imgr.makeNumber(2)))));
+      prover.addConstraint(bmgr.implication(a, imgr.equal(x, imgr.makeNumber(2))));
+      assertThat(prover.isUnsatWithAssumptions(ImmutableList.of(a))).isTrue();
+      assertThat(prover.isUnsatWithAssumptions(ImmutableList.of(bmgr.not(a)))).isFalse();
+      // assumptions are not kept for later queries
+      assertThat(prover.isUnsat()).isFalse();
+      assertThat(prover.isUnsatWithAssumptions(ImmutableList.of(a))).isTrue();
     }
   }
 

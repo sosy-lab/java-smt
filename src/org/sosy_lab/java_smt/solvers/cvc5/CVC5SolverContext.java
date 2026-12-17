@@ -15,9 +15,7 @@ import com.google.common.base.Splitter.MapSplitter;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.github.cvc5.CVC5ApiRecoverableException;
-import io.github.cvc5.Context;
 import io.github.cvc5.Solver;
 import io.github.cvc5.TermManager;
 import java.util.Map.Entry;
@@ -202,16 +200,22 @@ public final class CVC5SolverContext extends AbstractSolverContext {
     return "CVC5 " + solver.getVersion();
   }
 
-  @SuppressFBWarnings(
-      value = "ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD",
-      justification = "Static reference counter guarded by class-level synchronization")
   @Override
   public void close() {
-      if (!closed) {
-        termManager.close();
-      }
-      creator = null;
-      closed = true;
+    if (!closed) {
+      solver.close();
+      // CVC5 frees the native memory of its objects automatically via the garbage collection of
+      // Java, once the Java objects are no longer reachable. Thus, closing an object or calling
+      // deletePointer() is not strictly needed, but it frees the native memory immediately.
+      // Closing the TermManager frees its native memory and all objects that were created with it,
+      // e.g., terms, sorts, and the solvers of provers that are still open.
+      // Using such an object afterwards throws an IllegalStateException.
+      // CVC5 requires that the TermManager is closed from the thread that is using it,
+      // closing it more than once has no further effect.
+      termManager.close();
+    }
+    creator = null;
+    closed = true;
   }
 
   @Override

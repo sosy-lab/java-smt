@@ -192,7 +192,9 @@ abstract class CVC5AbstractProver<T> extends AbstractProverWithAllSat<T> {
     if (!incremental) {
       // in non-incremental mode, we need to create a new solver instance for each sat check
       if (solver != null) {
-        solver.close(); // cleanup
+        // CVC5 frees native memory via the garbage collection of Java, so closing the solver is
+        // not strictly needed, but it frees the native memory of the solver immediately.
+        solver.close();
       }
       solver = getNewSolver();
       solver.setTerminator(shutdownNotifier::shouldShutdown);
@@ -318,6 +320,8 @@ abstract class CVC5AbstractProver<T> extends AbstractProverWithAllSat<T> {
   public void close() {
     if (!closed) {
       assertedTerms.clear();
+      // CVC5 frees native memory via the garbage collection of Java, so closing the solver is
+      // not strictly needed, but it frees the native memory of the solver immediately.
       solver.close();
     }
     super.close();

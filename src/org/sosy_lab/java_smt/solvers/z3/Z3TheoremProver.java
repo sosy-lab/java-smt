@@ -37,7 +37,6 @@ class Z3TheoremProver extends Z3AbstractProver implements ProverEnvironment {
 
   private final long z3solver;
   private final ShutdownRequestListener interruptListener;
-  private final boolean usesSimplifiers;
 
   private @Nullable Z3UserPropagator propagator = null;
 
@@ -53,18 +52,13 @@ class Z3TheoremProver extends Z3AbstractProver implements ProverEnvironment {
       @Nullable PathCounterTemplate pLogfile,
       ShutdownNotifier pShutdownNotifier) {
     super(creator, pMgr, pLogic, pEngine, pOptions, pLogfile, pShutdownNotifier);
-    usesSimplifiers = !pSimplifiers.isEmpty();
-    if (usesSimplifiers && generateUnsatCores) {
-      // TODO: unsat-cores with simplifiers fail with wrong results.
-      //  Tested in Z3 4.17.0-1009b13 and up to 5.4.1
+    if (!pSimplifiers.isEmpty() && generateUnsatCores) {
+      // TODO: Unsat cores are wrong if simplifiers are used: the unsat core of Z3 misses asserted
+      //  formulas and contains entries that do not belong to any asserted formula, or Z3 fails
+      //  with an exception. This is still the case for Z3 5.4.1 and not yet reported to the Z3
+      //  developers. Unsat cores over assumptions are not affected.
       throw new UnsupportedOperationException(
           "Unsat-core generation is not supported together with Z3 simplifiers.");
-    }
-    if (usesSimplifiers && generateUnsatCoresOverAssumptions) {
-      // TODO: simplifiers with assumption solving can be supported using our wrapper or a newer
-      //  Z3 version.
-      throw new UnsupportedOperationException(
-          "Unsat-core generation over assumptions is not supported together with Z3 simplifiers.");
     }
     z3solver = mkSolver(pSimplifiers);
 
@@ -179,12 +173,6 @@ class Z3TheoremProver extends Z3AbstractProver implements ProverEnvironment {
   public boolean isUnsatWithAssumptions(Collection<BooleanFormula> assumptions)
       throws SolverException, InterruptedException {
     Preconditions.checkState(!closed);
-    if (usesSimplifiers) {
-      // TODO: Allow solving with assumptions with simplifiers once we use Z3 version 5.4.1,
-      //  which seems to support this
-      throw new UnsupportedOperationException(
-          "Solving with assumptions is not supported together with Z3 simplifiers.");
-    }
     changedSinceLastSatQuery = false;
     wasLastSatCheckSatisfiable = false;
 

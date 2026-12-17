@@ -43,19 +43,24 @@ SPDX-License-Identifier: Apache-2.0
             Please specify a release tag such as -Dcvc5.releaseTag=cvc5-1.4.2. For daily builds, use -Dcvc5.dailyReleaseTag=XXX.
         </fail>
 
+        <!-- Optional suffix for the version of our release, e.g. -Dcvc5.versionSuffix=-dev0,
+             to distinguish several releases of the same version of CVC5. -->
+        <property name="cvc5.versionSuffix" value=""/>
+
         <!-- Set cvc5.version used in the names of our release -->
-        <property name="cvc5.version" value="${cvc5.dailyReleaseTag}" if:set="cvc5.dailyReleaseTag"/>
-        <loadresource property="cvc5.version" if:set="cvc5.releaseTag">
+        <property name="cvc5.version" value="${cvc5.dailyReleaseTag}${cvc5.versionSuffix}" if:set="cvc5.dailyReleaseTag"/>
+        <loadresource property="cvc5.releaseVersion" if:set="cvc5.releaseTag">
             <concat>${cvc5.releaseTag}</concat>
             <filterchain>
                 <replaceregex pattern="^cvc5-" replace=""/>
             </filterchain>
         </loadresource>
+        <property name="cvc5.version" value="${cvc5.releaseVersion}${cvc5.versionSuffix}" if:set="cvc5.releaseTag"/>
 
-        <property name="cvc5.gitVersion" value="${cvc5.releaseTag}" if:set="cvc5.releaseTag"/>
-        <property name="cvc5.url" value="https://github.com/cvc5/cvc5/releases/download/${cvc5.releaseTag}" if:set="cvc5.releaseTag"/>
-        <property name="cvc5.download.suffix" value="" if:set="cvc5.releaseTag"/>
-
+        <!-- Official releases are taken from Maven Central (plus the license files from the release on GitHub),
+             daily builds from GitHub. -->
+        <property name="cvc5.mavenUrl" value="https://repo1.maven.org/maven2/io/github/cvc5/cvc5/${cvc5.releaseVersion}" if:set="cvc5.releaseTag"/>
+        <property name="cvc5.releaseUrl" value="https://github.com/cvc5/cvc5/releases/download/${cvc5.releaseTag}" if:set="cvc5.releaseTag"/>
         <property name="cvc5.url" value="https://github.com/cvc5/cvc5/releases/download/latest"/>
         <property name="cvc5.download.suffix" value="-${cvc5.dailyReleaseTag}" if:set="cvc5.dailyReleaseTag"/>
 
@@ -66,7 +71,84 @@ SPDX-License-Identifier: Apache-2.0
         <mkdir dir="${cvc5.distDir}/arm64"/>
     </target>
 
-    <target name="download-cvc5" depends="init-cvc5" description="Download CVC5 binaries and Java bindings.">
+    <macrodef name="downloadCvc5LibraryFromMaven">
+        <attribute name="classifier"/>
+        <attribute name="arch"/>
+        <attribute name="ext"/>
+        <sequential>
+            <get src="${cvc5.mavenUrl}/cvc5-${cvc5.releaseVersion}-@{classifier}.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-@{classifier}.jar" verbose="true"/>
+            <unzip src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-@{classifier}.jar" dest="${cvc5.distDir}/@{arch}">
+                <patternset><include name="cvc5-libs/**/*cvc5jni.*"/></patternset>
+                <mapper type="merge" to="libcvc5jni-${cvc5.version}.@{ext}"/>
+            </unzip>
+        </sequential>
+    </macrodef>
+
+    <target name="download-cvc5-release" depends="init-cvc5" if="cvc5.releaseTag" description="Download CVC5 binaries, Java bindings, sources, and Javadoc of an official release from Maven Central, and the license files from GitHub.">
+        <downloadCvc5LibraryFromMaven classifier="linux-x86_64" arch="x64" ext="so"/>
+        <downloadCvc5LibraryFromMaven classifier="linux-aarch_64" arch="arm64" ext="so"/>
+        <downloadCvc5LibraryFromMaven classifier="osx-x86_64" arch="x64" ext="dylib"/>
+        <downloadCvc5LibraryFromMaven classifier="osx-aarch_64" arch="arm64" ext="dylib"/>
+        <downloadCvc5LibraryFromMaven classifier="windows-x86_64" arch="x64" ext="dll"/>
+        <downloadCvc5LibraryFromMaven classifier="windows-aarch_64" arch="arm64" ext="dll"/>
+
+        <!-- The Java bindings on Maven Central do not bundle a binary, so there is nothing to remove (in contrast to daily builds). -->
+        <get src="${cvc5.mavenUrl}/cvc5-${cvc5.releaseVersion}.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}.jar" verbose="true"/>
+        <!-- TODO: https://github.com/cvc5/cvc5/discussions/13354
+             The files on Maven Central do not contain the license files of CVC5 (AUTHORS, COPYING, licenses/),
+             in contrast to the Java bindings of the releases on GitHub.
+             Thus, we add the license files from the Java bindings of the same release on GitHub.
+             For newer releases, check whether the JARs on Maven Central contain the license files of CVC5.
+             The build fails for duplicate files if they appear at the paths that we add
+             (AUTHORS, COPYING, licenses/* in the JAR with the Java bindings,
+             META-INF/COPYING in the JARs with sources and Javadoc).
+             License files at other paths (e.g., META-INF/LICENSE) are not detected and need a manual check.
+             If the license files are included, remove this step and publish the files from Maven Central unmodified. -->
+        <get src="${cvc5.releaseUrl}/cvc5-Linux-arm64-java-api.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-java-api.jar" verbose="true"/>
+        <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar" duplicate="fail">
+            <!-- We add the JAR from Maven Central in two parts, the manifest first and then all other files.
+                 Ant writes the directory entries of a zipfileset before its files. If the JAR contains
+                 further directory entries (as the JARs with sources and Javadoc do), the manifest would
+                 otherwise no longer be at the beginning of the new JAR, and tools that read a JAR as stream
+                 (e.g., JarInputStream) would not find it. -->
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}.jar" includes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}.jar" excludes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-java-api.jar" includes="AUTHORS, COPYING, licenses/*"/>
+        </zip>
+        <fail message="The license files of CVC5 are missing in ${cvc5.distDir}/cvc5-${cvc5.version}.jar.">
+            <condition>
+                <not>
+                    <and>
+                        <resourceexists><zipentry zipfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar" name="AUTHORS"/></resourceexists>
+                        <resourceexists><zipentry zipfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar" name="COPYING"/></resourceexists>
+                        <resourceexists><zipentry zipfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar" name="licenses/lgpl-3.0.txt"/></resourceexists>
+                    </and>
+                </not>
+            </condition>
+        </fail>
+
+        <!-- The release on GitHub has no JARs with sources or Javadoc. The JARs with sources and Javadoc
+             on Maven Central include the classes that are generated when building CVC5 (e.g., Kind),
+             but not the license of CVC5 (see TODO above). We add COPYING as META-INF/COPYING, as for daily builds. -->
+        <get src="${cvc5.mavenUrl}/cvc5-${cvc5.releaseVersion}-sources.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-sources.jar" verbose="true"/>
+        <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}-sources.jar" duplicate="fail">
+            <!-- Two parts to keep the manifest at the beginning, see above. -->
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-sources.jar" includes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-sources.jar" excludes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-java-api.jar" includes="COPYING" prefix="META-INF"/>
+        </zip>
+        <get src="${cvc5.mavenUrl}/cvc5-${cvc5.releaseVersion}-javadoc.jar" dest="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-javadoc.jar" verbose="true"/>
+        <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}-javadoc.jar" duplicate="fail">
+            <!-- Two parts to keep the manifest at the beginning, see above. -->
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-javadoc.jar" includes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-javadoc.jar" excludes="META-INF/MANIFEST.MF"/>
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.releaseVersion}-java-api.jar" includes="COPYING" prefix="META-INF"/>
+        </zip>
+    </target>
+
+    <!-- The following targets are only used for daily builds, which are not available on Maven Central. -->
+
+    <target name="download-cvc5" depends="init-cvc5" unless="cvc5.releaseTag" description="Download CVC5 binaries and Java bindings.">
         <!-- Download binaries for Linux on x64 -->
         <get src="${cvc5.url}/cvc5-Linux-x86_64-static${cvc5.download.suffix}.zip" dest="${cvc5.downloads}/cvc5-Linux-x86_64-static-${cvc5.version}.zip" verbose="true"/>
         <unzip src="${cvc5.downloads}/cvc5-Linux-x86_64-static-${cvc5.version}.zip" dest="${cvc5.distDir}/x64">
@@ -113,13 +195,16 @@ SPDX-License-Identifier: Apache-2.0
         <get src="${cvc5.url}/cvc5-Linux-arm64-java-api${cvc5.download.suffix}.jar" dest="${cvc5.downloads}/cvc5-${cvc5.version}.jar" verbose="true"/>
         <!-- Remove bundled binary -->
         <zip destfile="${cvc5.distDir}/cvc5-${cvc5.version}.jar">
+            <!-- Two parts to keep the manifest at the beginning, as for official releases above. -->
+            <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.version}.jar" includes="META-INF/MANIFEST.MF"/>
             <zipfileset src="${cvc5.downloads}/cvc5-${cvc5.version}.jar">
+                <exclude name="META-INF/MANIFEST.MF"/>
                 <exclude name="cvc5-libs/**/*"/>
             </zipfileset>
         </zip>
     </target>
 
-    <target name="download-cvc5-sources" depends="init-cvc5" description="Download CVC5 source code.">
+    <target name="download-cvc5-sources" depends="init-cvc5" unless="cvc5.releaseTag" description="Download CVC5 source code.">
         <!-- Download the source code and get the exact version matching the downloaded binaries -->
         <delete dir="${cvc5.downloads}/cvc5-sources" quiet="true"/>
         <exec executable="git" dir="${cvc5.downloads}" failonerror="true">
@@ -129,7 +214,7 @@ SPDX-License-Identifier: Apache-2.0
         </exec>
         <!-- Get the git revision from CVC5 version -->
         <loadresource property="cvc5.gitVersion">
-            <concat>${cvc5.version}</concat>
+            <concat>${cvc5.dailyReleaseTag}</concat>
             <filterchain>
                 <replaceregex pattern="\d{4}-\d{2}-\d{2}-(.*)" replace="\1"/>
             </filterchain>
@@ -141,7 +226,7 @@ SPDX-License-Identifier: Apache-2.0
         </exec>
     </target>
 
-    <target name="package-cvc5-sources" depends="download-cvc5-sources" description="Package CVC5 source code into a JAR file.">
+    <target name="package-cvc5-sources" depends="download-cvc5-sources" unless="cvc5.releaseTag" description="Package CVC5 source code into a JAR file.">
         <jar destfile="${cvc5.distDir}/cvc5-${cvc5.version}-sources.jar" whenmanifestonly="fail">
             <zipfileset dir="${cvc5.downloads}/cvc5-sources/src/api/java" includes="**/*.java"/>
             <zipfileset dir="${cvc5.downloads}/cvc5-sources" includes="COPYING" prefix="META-INF"/>
@@ -152,15 +237,20 @@ SPDX-License-Identifier: Apache-2.0
         </jar>
     </target>
 
-    <target name="package-cvc5-javadoc" depends="download-cvc5-sources" description="Generate Javadoc for CVC5 Java API and package it into a JAR file.">
+    <target name="package-cvc5-javadoc" depends="download-cvc5, download-cvc5-sources" unless="cvc5.releaseTag" description="Generate Javadoc for CVC5 Java API and package it into a JAR file.">
         <delete dir="${cvc5.downloads}/cvc5-javadoc" quiet="true"/>
         <javadoc destdir="${cvc5.downloads}/cvc5-javadoc"
-                 classpathref="classpath"
                  locale="en_US"
                  encoding="utf-8"
                  windowtitle="cvc5"
                  failonerror="true"
                  failonwarning="false">
+            <classpath>
+                <!-- The Git repository lacks the classes that are generated when building CVC5 (e.g., Kind).
+                     We take them from the downloaded bindings, which are only used for this call of Javadoc. -->
+                <pathelement location="${cvc5.distDir}/cvc5-${cvc5.version}.jar"/>
+                <path refid="classpath"/>
+            </classpath>
             <fileset dir="${cvc5.downloads}/cvc5-sources/src/api/java">
                 <include name="**/*.java"/>
                 <exclude name="**/Proof.java"/>
@@ -183,7 +273,7 @@ SPDX-License-Identifier: Apache-2.0
         </jar>
     </target>
 
-    <target name="publish-cvc5" depends="download-cvc5, package-cvc5-sources, package-cvc5-javadoc, load-ivy" description="Publish CVC5 binaries to Ivy repository.">
+    <target name="publish-cvc5" depends="download-cvc5-release, download-cvc5, package-cvc5-sources, package-cvc5-javadoc, load-ivy" description="Publish CVC5 binaries to Ivy repository.">
         <ivy:resolve conf="solver-cvc5" file="solvers_ivy_conf/ivy_cvc5.xml"/>
         <publishToRepository solverName="CVC5" solverVersion="${cvc5.version}" distDir="${cvc5.distDir}"/>
 
