@@ -13,7 +13,6 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.common.base.Preconditions;
 import io.github.cvc5.CVC5ApiException;
-import io.github.cvc5.Context;
 import io.github.cvc5.Kind;
 import io.github.cvc5.Op;
 import io.github.cvc5.Proof;
@@ -95,7 +94,10 @@ public class CVC5NativeAPITest {
 
   @After
   public void freeEnvironment() {
-    Context.deletePointers();
+    // CVC5 frees native memory via the garbage collection of Java, so closing is not strictly
+    // needed. Closing the TermManager frees its native memory and all objects that were created
+    // with it, e.g., the solver, immediately.
+    termManager.close();
   }
 
   /*
@@ -1250,19 +1252,20 @@ public class CVC5NativeAPITest {
 
   @Test
   public void termAccessAfterModelClosed() throws CVC5ApiException {
-    Solver secondSolver = createEnvironment();
-    Term v = termManager.mkConst(termManager.getIntegerSort(), "v");
-    Term one = termManager.mkInteger(1);
-    Term eq = termManager.mkTerm(Kind.EQUAL, v, one); // v==1
+    try (Solver secondSolver = createEnvironment()) {
+      Term v = termManager.mkConst(termManager.getIntegerSort(), "v");
+      Term one = termManager.mkInteger(1);
+      Term eq = termManager.mkTerm(Kind.EQUAL, v, one); // v==1
 
-    secondSolver.assertFormula(eq);
-    Result result = secondSolver.checkSat();
-    assertThat(result.isSat()).isTrue();
+      secondSolver.assertFormula(eq);
+      Result result = secondSolver.checkSat();
+      assertThat(result.isSat()).isTrue();
 
-    Term valueV = secondSolver.getValue(v);
-    Preconditions.checkNotNull(valueV);
+      Term valueV = secondSolver.getValue(v);
+      Preconditions.checkNotNull(valueV);
 
-    System.out.println(valueV);
+      // System.out.println(valueV);
+    }
   }
 
   @Test

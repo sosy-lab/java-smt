@@ -71,6 +71,7 @@ class CVC5FormulaManager extends AbstractFormulaManager<Term, Sort, TermManager,
     return ((CVC5Formula) pT).getTerm();
   }
 
+  @SuppressWarnings("resource") // the TermManager is closed by the solver context
   @Override
   public Term equalImpl(Iterable<Term> pArgs) {
     Term[] array = ImmutableList.copyOf(pArgs).toArray(new Term[0]);
@@ -81,6 +82,7 @@ class CVC5FormulaManager extends AbstractFormulaManager<Term, Sort, TermManager,
     }
   }
 
+  @SuppressWarnings("resource") // the TermManager is closed by the solver context
   @Override
   public Term distinctImpl(Iterable<Term> pArgs) {
     Term[] array = ImmutableList.copyOf(pArgs).toArray(new Term[0]);

@@ -74,6 +74,27 @@ ant publish-to-maven-central -Dpublish.component=javasmt-solver-z3 -Dpublish.ver
 ant publish-to-maven-central -Dpublish.component=javasmt-yices2 -Dpublish.version=6.0.0-141-g04134287c
 ```
 
+### CVC5
+
+We publish `javasmt-solver-cvc5` to Maven Central in the same way as the other solvers,
+for official releases and for daily builds of CVC5:
+
+```bash
+ant publish-to-maven-central -Dpublish.component=javasmt-solver-cvc5 -Dpublish.version=1.5.0
+```
+
+The developers of CVC5 publish the Java bindings of their official releases on Maven Central themselves
+(https://repo1.maven.org/maven2/io/github/cvc5/cvc5/, `io.github.cvc5:cvc5`),
+including one JAR per platform that contains the native library (e.g., classifier `linux-x86_64`).
+JavaSMT works with these artifacts as well (see [Getting started](Getting-started.md)).
+We still publish our own artifact for the following reasons:
+- JavaSMT loads the native library of CVC5 from a file and does not use the loading mechanism of CVC5.
+  Our artifact provides the native libraries as separate files, as for the other solvers,
+  whereas users of the artifacts of CVC5 need to extract the library from its JAR.
+- Daily builds of CVC5 are not available on Maven Central.
+- The POM of JavaSMT is generated from `lib/ivy.xml` and lists `org.sosy-lab:javasmt-solver-cvc5`
+  as optional dependency, so this artifact needs to exist in the version that JavaSMT uses.
+
 ### Testing and Debugging
 - To prepare the bundle without uploading, add `-Dpublish.upload=false`.
 - You can use `scripts/test-maven-central-bundle.sh` to verify the bundle structure locally.

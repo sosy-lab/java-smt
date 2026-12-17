@@ -162,16 +162,14 @@ class CVC5InterpolatingProver extends CVC5AbstractProver<String>
     Term phiPlus = bmgr.andImpl(formulasA);
     Term phiMinus = bmgr.andImpl(formulasB);
 
-    // Uses a separate Solver instance to leave the original solver-context unmodified
-    Solver itpSolver = getNewSolver();
-
+    // Uses a separate Solver instance to leave the original solver-context unmodified.
+    // CVC5 frees native memory via the garbage collection of Java, so closing the solver is not
+    // strictly needed, but closing it at the end of the try-block frees its memory immediately.
     Term interpolant;
-    try {
+    try (Solver itpSolver = getNewSolver()) {
       itpSolver.assertFormula(phiPlus);
       interpolant =
           itpSolver.simplify(itpSolver.getInterpolant(termManager.mkTerm(Kind.NOT, phiMinus)));
-    } finally {
-      itpSolver.deletePointer();
     }
 
     if (validateInterpolants) {
@@ -204,9 +202,10 @@ class CVC5InterpolatingProver extends CVC5AbstractProver<String>
         Sets.difference(interpolantSymbols, intersection));
 
     // build and check both Craig interpolation formulas with the generated interpolant.
-    // interpolation option is not required for validation
-    Solver validationSolver = getNewSolver();
-    try {
+    // interpolation option is not required for validation.
+    // CVC5 frees native memory via the garbage collection of Java, so closing the solver is not
+    // strictly needed, but closing it at the end of the try-block frees its memory immediately.
+    try (Solver validationSolver = getNewSolver()) {
       validationSolver.push();
       validationSolver.assertFormula(termManager.mkTerm(Kind.IMPLIES, phiPlus, interpolant));
       checkState(
@@ -224,9 +223,6 @@ class CVC5InterpolatingProver extends CVC5AbstractProver<String>
     } catch (CVC5ApiException e) {
       throw new IllegalArgumentException(
           "Failure when validating interpolant '" + interpolant + "'.", e);
-
-    } finally {
-      validationSolver.deletePointer();
     }
   }
 }

@@ -179,27 +179,71 @@ ant publish-cvc4 -Dcvc4.path=/workspace/CVC4-archived -Dcvc4.customRev=1.8.1
 
 We prefer to use the official CVC5 binaries, please build from source only if necessary (e.g., in
 case of an important bugfix). The binaries can be fetched and repackaged fully automatically.
-CVC5 provides releases on GitHub (https://github.com/cvc5/cvc5/releases) for multiple platform,
+CVC5 provides releases on GitHub (https://github.com/cvc5/cvc5/releases) for multiple platforms,
 including Linux, Windows, and macOS (x64 and arm64). 
 The releases on GitHub include versioned releases and also daily builds for the last two days.
-Our build-script downloads daily build artifacts, extracts the native libraries and Java bindings, 
+Additionally, CVC5 publishes the Java bindings of its versioned releases
+on Maven Central (https://repo1.maven.org/maven2/io/github/cvc5/cvc5/).
+Our build-script downloads the artifacts of a release, extracts the native libraries and Java bindings,
 and publishes them for JavaSMT.
 
-To publish a daily version of CVC5, execute the following command in the JavaSMT directory:
+For an official release, the files are taken from Maven Central:
+the Java bindings, the native libraries for all platforms, the sources, and the Javadoc.
+The Javadoc on Maven Central is generated with Java 21.
+This should not be a problem for JavaSMT with Java 17, because the documentation is only read and not executed,
+and IDEs prefer the sources, which we publish as well.
+The files on Maven Central do not contain the license files of CVC5 (`AUTHORS`, `COPYING`, `licenses/`),
+in contrast to the Java bindings of the releases on GitHub.
+The script therefore additionally downloads the Java bindings of the release from GitHub
+(`cvc5-Linux-arm64-java-api.jar`) and adds the license files from there to the JAR with the Java bindings,
+and `COPYING` (as `META-INF/COPYING`) to the JARs with sources and Javadoc.
+The native libraries are published unmodified.
+TODO: For newer releases, check whether the JARs on Maven Central contain the license files of CVC5,
+and then remove this step from the script.
+The script fails for duplicate files if they appear at the paths that we add.
+License files at other paths (e.g., `META-INF/LICENSE`) are not detected, so please check the JARs manually.
+See: https://github.com/cvc5/cvc5/discussions/13354.
+
+For a daily build, the Java bindings and native libraries are taken from GitHub,
+and the sources and the Javadoc are built from the Git repository of CVC5.
+The script removes the bundled native library from the JAR with the Java bindings.
+
+Whenever the script rebuilds a JAR of CVC5 (for official releases and for daily builds),
+it keeps the manifest at the beginning of the JAR, such that tools that read a JAR as stream find it.
+
+The script requires exactly one of the following two options:
+- `-Dcvc5.releaseTag=cvc5-X.Y.Z` for an official release with version `X.Y.Z`,
+  where the value is the tag of the release on [GitHub](https://github.com/cvc5/cvc5/releases)
+  and version `X.Y.Z` needs to be available on Maven Central.
+- `-Dcvc5.dailyReleaseTag=YYYY-MM-DD-HASH` for a daily build,
+  where the value must match one of the builds listed
+  under the tag [latest](https://github.com/cvc5/cvc5/releases/tag/latest) on GitHub.
+
+The version for the published files is derived from the given option, i.e., `X.Y.Z` or `YYYY-MM-DD-HASH`.
+The option `-Dcvc5.version` must not be set.
+
+The optional option `-Dcvc5.versionSuffix=SUFFIX` appends a suffix to the version for the published files,
+e.g., `-Dcvc5.versionSuffix=-dev0` results in the version `X.Y.Z-dev0`.
+This allows us to publish the same version of CVC5 several times, e.g., after changes in our packaging.
+The suffix has no influence on which files of CVC5 are downloaded.
+
+To publish an official release of CVC5, execute the following command in the JavaSMT directory:
 ```bash
-ant publish-cvc5 -Dcvc5.version=$CVC5_VERSION
+ant publish-cvc5 -Dcvc5.releaseTag=cvc5-1.5.0
 ```
 
-Where `CVC5_VERSION` must match one of the daily releases from
-their [GitHub](https://github.com/cvc5/cvc5/releases/tag/latest) website
-
-Example:
+To publish the same release with a suffix for the version:
 ```bash
-ant publish-cvc5 -Dcvc5.version=2025-03-31-34518c3
+ant publish-cvc5 -Dcvc5.releaseTag=cvc5-1.5.0 -Dcvc5.versionSuffix=-dev0
+```
+
+To publish a daily build of CVC5, execute the following command in the JavaSMT directory:
+```bash
+ant publish-cvc5 -Dcvc5.dailyReleaseTag=2025-03-31-34518c3
 ```
 
 During the build process, our script automatically fetches binaries for Windows, Linux, and
-maxOS on x64 and arm64 and repackages them to be used in JavaSMT.
+macOS on x64 and arm64 and stores them under the file names expected by JavaSMT.
 
 
 ### Publishing OpenSMT

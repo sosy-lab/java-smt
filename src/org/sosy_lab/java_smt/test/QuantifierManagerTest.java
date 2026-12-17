@@ -146,11 +146,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testLIAForallArrayConjunctSat() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // (forall x . b[x] = 0) AND (b[123] = 0) is SAT
     setUpLIA();
 
@@ -168,11 +163,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testBVForallArrayConjunctSat() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // (forall x . b[x] = 0) AND (b[123] = 0) is SAT
     setUpBV();
 
@@ -192,11 +182,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testLIAForallArrayDisjunct1() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // (forall x . b[x] = 0) AND (b[123] = 1 OR b[123] = 0) is SAT
     setUpLIA();
     BooleanFormula f =
@@ -215,10 +200,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testLIAForallArrayDisjunctSat2() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
     // (forall x . b[x] = 0) OR (b[123] = 1) is SAT
     setUpLIA();
     BooleanFormula f =
@@ -250,11 +231,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testLIANotExistsArrayConjunct2() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // (not exists x . not b[x] = 0) AND (b[123] = 0) is SAT
     setUpLIA();
     BooleanFormula f =
@@ -281,11 +257,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testLIANotExistsArrayDisjunct1() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // (not exists x . not b[x] = 0) AND (b[123] = 1 OR b[123] = 0) is SAT
     setUpLIA();
     BooleanFormula f =
@@ -305,10 +276,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
   @Test
   public void testLIANotExistsArrayDisjunct2() throws SolverException, InterruptedException {
     // (not exists x . not b[x] = 0) OR (b[123] = 1) is SAT
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
     setUpLIA();
     BooleanFormula f =
         bmgr.or(
@@ -369,11 +336,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void testLIAExistsArrayConjunct3() throws SolverException, InterruptedException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // (exists x . b[x] = 0) AND  (forall x . b[x] = 0) is SAT
     setUpLIA();
 
@@ -395,7 +357,7 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
     assume()
         .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
         .that(solverToUse())
-        .isNoneOf(Solvers.CVC5, Solvers.CVC4);
+        .isNotEqualTo(Solvers.CVC4);
 
     BooleanFormula f =
         bmgr.and(qmgr.exists(ImmutableList.of(xbv), bvArray_at_x_eq_0), bv_forall_x_a_at_x_eq_0);
@@ -1001,11 +963,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
 
   @Test
   public void checkLIAQuantifierEliminationFail() throws InterruptedException, SolverException {
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     // build formula: (exists x : arr[x] = 3) && (forall y: arr[y] = 2)
     // as there is no quantifier free equivalent, it should return the input formula.
     setUpLIA();
@@ -1032,11 +989,6 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
     requireBitvectors();
     requireQuantifierElimination();
     // Boolector quants need to be reworked
-    assume()
-        .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
-        .that(solverToUse())
-        .isNotEqualTo(Solvers.CVC5);
-
     int width = 2;
     BitvectorFormula xx = bvmgr.makeVariable(width, "x_bv");
     BitvectorFormula yy = bvmgr.makeVariable(width, "y_bv");
@@ -1200,7 +1152,7 @@ public class QuantifierManagerTest extends SolverBasedTest0.ParameterizedSolverB
     assume()
         .withMessage("Solver %s does not support the complete theory of quantifiers", solverToUse())
         .that(solverToUse())
-        .isNoneOf(Solvers.CVC4, Solvers.CVC5, Solvers.PRINCESS);
+        .isNoneOf(Solvers.CVC4, Solvers.PRINCESS);
 
     ArrayFormula<IntegerFormula, IntegerFormula> b =
         amgr.makeArray("b", FormulaType.IntegerType, FormulaType.IntegerType);
