@@ -45,6 +45,17 @@ SPDX-License-Identifier: Apache-2.0
 
 ### Yices
 
+- Yices2 was relicensed by the license holder (SRI) from GPL-3.0 to BSD-3-Clause with the release
+  of version 2.8.0.
+- The Yices2 backend of JavaSMT is now part of the main JavaSMT JAR and licensed under Apache-2.0,
+  like the rest of JavaSMT. Before, it was the separate component `javasmt-yices2` under
+  `Apache-2.0 OR GPL-3.0-or-later`, because Yices2 was licensed under GPL-3.0. Yices2 is licensed
+  under BSD-3-Clause since version 2.8.0.
+  `javasmt-yices2` gets no new versions: remove this dependency when updating JavaSMT and keep
+  only `javasmt-solver-yices2`. The Ivy configurations `runtime-without-gpl`, 
+  `runtime-x64-without-gpl`, and `runtime-arm64-without-gpl` are removed. Use `runtime`, 
+  `runtime-x64`, and `runtime-arm64` instead. `runtime` and `runtime-x64` include Yices2 as before; 
+  `runtime-arm64` is unchanged in content.
 - Yices2 has the new options `solver.yices2.logic`, allowing the selection of a logic, and 
   `solver.yices2.mode`, allowing the selection of the solving mode. Selecting a logic 
   overrides `solver.yices2.solverType` and selects the backend solverType; MCSAT for `QF_FFA`, as 

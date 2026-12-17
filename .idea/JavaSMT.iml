@@ -8,7 +8,6 @@
       <root url="jar://$MODULE_DIR$/lib/java-contrib/com.microsoft.z3-javadoc.jar!/" />
       <root url="jar://$MODULE_DIR$/lib/java-contrib/CVC4-javadoc.jar!/" />
       <root url="jar://$MODULE_DIR$/lib/java-contrib/cvc5-javadoc.jar!/" />
-      <root url="jar://$MODULE_DIR$/lib/java-contrib/javasmt-yices2-javadoc.jar!/" />
       <root url="jar://$MODULE_DIR$/lib/java-contrib/opensmt-javadoc.jar!/" />
       <root url="jar://$MODULE_DIR$/lib/java-contrib/ostrich_2.13-javadoc.jar!/" />
       <root url="jar://$MODULE_DIR$/lib/java-contrib/princess_2.13-javadoc.jar!/" />

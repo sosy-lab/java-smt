@@ -465,109 +465,102 @@ ant publish-optimathsat \
 
 ### Publishing Yices2
 
-Yices2 consists of two components: the solver binary and the Java components in JavaSMT.
-The Java components were split from the rest of JavaSMT because of the GPL.
-
-#### 1. Publishing the solver binary for Yices2
-
 We expect one of the Ubuntu docker images to be used for building Yices2. While it's possible to
 build the backend without the container, our build script relies on a preinstalled
 dependency that is already included when using the docker image. Without it, some paths
 would have to be changed, and the user would have to provide their own version of the dependency
 
-#### 1. Build the Yices binaries
+#### 1. Build the Yices binaries and publish them locally
 
 We provide a build script for Yices:
 ```shell
-ant publish-yices2 -Dyices2.version=2.8.0-prerelease
+ant publish-yices2 \
+    -Dyices2.version=2.8.0-prerelease \
+    -Dyices2.revision=yices-2.8.0 \
+    -Dyices2.java.revision=d906d0745db435647c483a603ae02415a476ecd9 \
+    -Dyices2.cudd.revision=f54f533303640afd5dbe47a05ebeabb3066f2a25 \
+    -Dyices2.libpoly.revision=c342ff1ad2f0cbcfc866b1ef024003ccc001add2
 ```
 
-The script will fetch all dependencies, download and compile Yices, and then build the JNI bindings
-that are needed to use the solver from Java
+All flags are required, and the script checks them before it downloads or builds anything:
 
-We provide additional `ant` targets for a more fine-grained build:
+* `-Dyices2.version` is the version under which the binaries are published.
+  Use the version of the Yices release, e.g., `2.8.0`, and optionally append a suffix that
+  identifies our build, e.g., `2.8.0-prerelease`.
+  It is only a name and does not select what is built.
+  It is only required for `ant publish-yices2`.
+* `-Dyices2.revision` selects the release of [Yices](https://github.com/SRI-CSL/yices2) that is
+  built. Use the Git tag or the commit of the release, e.g., `yices-2.8.0`.
+  We only build releases of Yices that are not licensed under GPL-3.0, i.e., Yices 2.8.0 or newer.
+  The script fails if the file `LICENSE.txt` of the Yices sources is the text of GPL-3.0.
+* `-Dyices2.java.revision` is the commit of the
+  [Java bindings for Yices](https://github.com/SRI-CSL/yices2_java_bindings) that is built.
+* `-Dyices2.cudd.revision` and `-Dyices2.libpoly.revision` are the commits of the dependencies
+  [CUDD](https://github.com/ivmai/cudd) and [LibPoly](https://github.com/SRI-CSL/libpoly).
+  We build Yices with the versions of its dependencies that Yices declares for its release.
+  Yices 2.8.0 states them in two places:
+  * in the file `etc/README.source` in the sources of Yices, in the instructions for installing
+    LibPoly and CUDD ("The release uses LibPoly ... at ... and CUDD ... at ..."), and
+  * in the file `RELEASE-INPUTS` that is attached to the
+    [release of Yices on GitHub](https://github.com/SRI-CSL/yices2/releases),
+    in the lines `libpoly-commit` and `cudd-commit`.
 
-* `ant build-yices2-java` will build all binaries, but not publish them
+The script performs the following steps:
+
+1. It clones CUDD, LibPoly, Yices, and the Java bindings into the directory `downloads`,
+   and checks out the given revisions.
+   If one of the directories `downloads/cudd`, `downloads/libpoly`, `downloads/yices2`, or
+   `downloads/yices2_java_bindings` already exists, it is not downloaded again.
+   In both cases the script fails if the directory is not at the commit that the flag requests.
+   The error message names the directory; delete it (or run `ant clean`) and start again.
+2. It downloads a JDK for Windows into `/dependencies`, because its header files are required
+   for building the JNI library for Windows.
+3. It applies our patches from `lib/native/source/yices2` and builds everything for Linux x64 and
+   Windows x64. GMP is taken from `/dependencies` in the docker image.
+   Yices, CUDD, LibPoly, and GMP are linked statically into the JNI libraries.
+   The license texts and notices of all of them and of the Java bindings are added to `yices.jar`
+   in the directory `META-INF/licenses`.
+   A build step is skipped if its result already exists.
+4. It copies the JNI libraries (`libyices2java.so` and `yices2java.dll`) and the JAR files of the
+   Java bindings (binary, sources, and Javadoc) into the directory `dist/yices` and publishes them
+   with the given version into the checkout of our Ivy repository in the directory `repository`.
+5. It prints the `svn` commands for making the new version publicly available.
+   The proposed commit message contains the four revisions.
+
+The four revisions that were built are not stored in the published files.
+Please also state them in the commit message of the commit in JavaSMT that changes the version of
+`javasmt-solver-yices2` in `lib/ivy.xml`.
+
+We provide additional `ant` targets for a more fine-grained build.
+All of them except for the `clean` targets require the four flags for the revisions:
+
+* `ant build-yices2-java` will build all binaries, but not publish them.
+* `ant download-yices2-sources` will only download and check the sources of all four components.
+  `ant download-cudd`, `ant download-libpoly`, `ant download-yices2`, and
+  `ant download-yices2-java` do this for one component.
 * `ant clean-yices2-java` will undo the last build step and delete the JNI bindings
 * `ant clean-yices2` will undo the last two build step and delete the Yices binaries and the JNI
   bindings
+* `ant clean` will also delete the directories `downloads/yices2`,
+  `downloads/yices2_java_bindings`, `downloads/cudd`, and `downloads/libpoly`,
+  i.e., the downloaded sources and everything that was built in them.
+  The JDK in `/dependencies` is kept.
+  Use it before building another release.
 
-Changes can then be made to the downloaded source in `downloads` before publishing the binaries
-with `ant publish-yices2`. For instance, we could switch to a different branch for Yices:
+#### 2. Update JavaSMT
 
-``` shell
-ant build-yices2-java
-ant clean-yices2
-cd downloads/yices2
-git checkout my-branch
-cd ../..
-ant publish-yices2 -Dyices2.version=2.8.0-prerelease
-```
-
-It's also possible to only download the dependencies:
-
-* `ant download-cudd`
-* `ant download-poly`
-* `ant download-yices2`
-* `ant download-yices2-java`
-
-Changes can then be made to the downloaded source before publishing. Compared to the first
-method, this avoids the needless initial build
-
-#### 2. Build the JavaSMT backend
-
-In `solvers_ivy_conf/ivy_javasmt_yices2.xml` update the version of the `javasmt-solver-yices2`
-dependency:
-
-```xml
-<dependency org="org.sosy_lab" name="javasmt-solver-yices2" rev="2.8.0-prerelease" .../>
-```
-
-Then, in `lib/ivy.xml` start looking for the following section:
-
-```xml
-<!-- additional JavaSMT components with Solver Binaries -->
-<dependency org="org.sosy_lab" name="javasmt-yices2" rev="6.0.0-141-g04134287c" conf="runtime-yices2->runtime; contrib->sources,javadoc"/>        
-```
-
-Remove the dependency and replace it with a dependency on the solvers:
+In `lib/ivy.xml` update the version of the dependency on `javasmt-solver-yices2`:
 
 ```xml
 <dependency org="org.sosy_lab" name="javasmt-solver-yices2" rev="2.8.0-prerelease" conf="runtime-yices2->solver-yices2; contrib->sources,javadoc"/>
-<dependency org="org.sosy_lab" name="javasmt-solver-yices2" rev="2.8.0-prerelease" conf="runtime->solver-yices2; contrib->sources,javadoc"/>
 ```
 
-Then publish the Yices components of JavaSMT:
+#### 3. Publish the binaries
+
+Test the new version, then publish it to svn with the commands that `ant publish-yices2` printed:
 ```shell
-ant publish-artifacts-yices2
-```
-
-Finally, return the dependency in `ivy.xml` to its original form, but with the version updated:
-
-```xml
-<dependency org="org.sosy_lab" name="javasmt-yices2" rev="yices2.8-prerelease" conf="runtime-yices2->runtime; contrib->sources,javadoc"/>
-```
-
-Optionally, you may now publish a new version of JavaSMT:
-```shell
-ant publish -Dversion=yices-prerelease
-```
-
-#### 3. Publish the packages
-
-Test the new version, then publish it to svn:
-```shell
-# Publish Yices solver binaries
 svn add repository/org.sosy_lab/javasmt-solver-yices2/*-2.8.0-prerelease* repository/org.sosy_lab/javasmt-solver-yices2/*/*-2.8.0-prerelease*
-svn ci repository/org.sosy_lab/javasmt-solver-yices2 -m"publish version 2.8.0-prerelease of Yices Solver"
-
-# Publish Yices JavaSMT component
-svn add repository/org.sosy_lab/javasmt-yices2/*-yices2.8-prerelease* repository/org.sosy_lab/javasmt-yices2/*/*-yices2.8-prerelease*
-svn ci repository/org.sosy_lab/javasmt-yices2 -m"publish version yices2.8-prerelease of Yices Solver"
-
-# (Optional) Publish JavaSMT
-svn add *-yices-prerelease*
-svn ci -m"publish version yices-prerelease of JavaSMT Solver Library"
+svn ci repository/org.sosy_lab/javasmt-solver-yices2 -m"publish version 2.8.0-prerelease of Yices Solver (...)"
 ```
 
 [Ivy Repository]: http://www.sosy-lab.org/ivy/org.sosy_lab/

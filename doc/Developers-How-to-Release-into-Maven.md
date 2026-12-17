@@ -65,13 +65,10 @@ For JavaSMT itself:
 ant publish-to-maven-central -Dpublish.component=java-smt -Dpublish.version=5.0.0
 ```
 
-For binary solvers or bindings:
+For binary solvers:
 ```bash
 # Example for Z3
 ant publish-to-maven-central -Dpublish.component=javasmt-solver-z3 -Dpublish.version=4.15.4
-
-# Example for Yices2 bindings
-ant publish-to-maven-central -Dpublish.component=javasmt-yices2 -Dpublish.version=6.0.0-141-g04134287c
 ```
 
 ### CVC5

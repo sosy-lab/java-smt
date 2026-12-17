@@ -33,6 +33,7 @@ SPDX-License-Identifier: Apache-2.0
         <attribute name="solverName"/>
         <attribute name="solverVersion"/>
         <attribute name="distDir" default="."/> <!-- backwards compatible default value -->
+        <attribute name="commitMessageSuffix" default=""/> <!-- e.g., the revisions that were built -->
         <sequential>
             <available property="ivy.hasrepository" file="repository/${ivy.organisation}/${ivy.module}" />
             <fail unless="ivy.hasrepository"
@@ -46,7 +47,7 @@ SPDX-License-Identifier: Apache-2.0
             <echo>
                 You now want to run
                 svn add repository/${ivy.organisation}/${ivy.module}/*-@{solverVersion}* repository/${ivy.organisation}/${ivy.module}/*/*-@{solverVersion}*
-                svn ci repository/${ivy.organisation}/${ivy.module} -m"publish version @{solverVersion} of @{solverName} Solver"
+                svn ci repository/${ivy.organisation}/${ivy.module} -m"publish version @{solverVersion} of @{solverName} Solver@{commitMessageSuffix}"
                 to make the new version publicly available.</echo>
         </sequential>
     </macrodef>

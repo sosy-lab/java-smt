@@ -174,19 +174,6 @@ if ! verify_bundle "javasmt-solver-mathsat" "${MATHSAT_VERSION}" "${MATHSAT_FULL
     FAILED_TESTS=$((FAILED_TESTS + 1))
 fi
 
-# Test case: JavaSMT-bindings for Yices2
-YICES_VERSION="6.0.0-141-g04134287c"
-YICES_FULL_NAME="javasmt-yices2"
-YICES_BASE_FILES=(
-    "${YICES_FULL_NAME}-${YICES_VERSION}.jar"
-    "${YICES_FULL_NAME}-${YICES_VERSION}.pom"
-    "${YICES_FULL_NAME}-${YICES_VERSION}-sources.jar"
-)
-
-if ! verify_bundle "javasmt-yices2" "${YICES_VERSION}" "${YICES_FULL_NAME}" "compile+optional" "${YICES_BASE_FILES[@]}"; then
-    FAILED_TESTS=$((FAILED_TESTS + 1))
-fi
-
 # Test case: JavaSMT (Core)
 JAVASMT_VERSION="6.0.0"
 JAVASMT_FULL_NAME="java-smt"

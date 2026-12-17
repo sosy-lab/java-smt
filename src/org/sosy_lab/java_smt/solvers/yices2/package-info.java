@@ -4,7 +4,7 @@
 //
 // SPDX-FileCopyrightText: 2020 Dirk Beyer <https://www.sosy-lab.org>
 //
-// SPDX-License-Identifier: Apache-2.0 OR GPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 
 /** Interface to the SMT solver Yices2. */
 @com.google.errorprone.annotations.CheckReturnValue
