@@ -30,8 +30,14 @@ import com.google.common.collect.Iterables;
 import com.google.errorprone.annotations.ForOverride;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.sosy_lab.common.Appender;
 import org.sosy_lab.common.Appenders;
@@ -49,6 +55,7 @@ import org.sosy_lab.java_smt.api.FormulaType.FloatingPointType;
 import org.sosy_lab.java_smt.api.FunctionDeclaration;
 import org.sosy_lab.java_smt.api.FunctionDeclarationKind;
 import org.sosy_lab.java_smt.api.IntegerFormulaManager;
+import org.sosy_lab.java_smt.api.QuantifiedFormulaManager.Quantifier;
 import org.sosy_lab.java_smt.api.RationalFormulaManager;
 import org.sosy_lab.java_smt.api.SLFormulaManager;
 import org.sosy_lab.java_smt.api.SolverException;
@@ -111,6 +118,12 @@ public abstract class AbstractFormulaManager<TFormulaInfo, TType, TEnv, TFuncDec
       ImmutableBiMap.of('|', "pipe", '\\', "backslash");
 
   private static final char ESCAPE = '$'; // just some allowed symbol, can be any char
+
+  /**
+   * Suffix (followed by an index) for the name of a bound variable that needs to be renamed during
+   * substitution to avoid the capture of a free variable.
+   */
+  private static final String RENAMED_BOUND_VARIABLE_SUFFIX = "__JAVASMT__RENAMED_";
 
   private final @Nullable AbstractArrayFormulaManager<TFormulaInfo, TType, TEnv, TFuncDecl>
       arrayManager;
@@ -694,8 +707,34 @@ public abstract class AbstractFormulaManager<TFormulaInfo, TType, TEnv, TFuncDec
   @Override
   public <T extends Formula> T substitute(
       final T pF, final Map<? extends Formula, ? extends Formula> pFromToMapping) {
-    return transformRecursively(
-        pF,
+    return substitute(pF, pFromToMapping, new HashMap<>());
+  }
+
+  /**
+   * Substitute in the given formula and respect the scopes of quantifiers, i.e., only free
+   * occurrences are replaced, and free variables of the replacements remain free:
+   *
+   * <ul>
+   *   <li>The bound variables of a quantified formula are not substituted in its body, as they are
+   *       different from free variables with the same name outside the quantified formula.
+   *   <li>If a replacement contains a free variable that is bound by a quantified formula, the
+   *       bound variable is renamed before the replacement is inserted into the body.
+   * </ul>
+   *
+   * @param pFreeVariables cache for the free variables (by name) of the keys and values of the
+   *     mapping. Substitution in the body of a quantified formula is a recursive call with a
+   *     smaller mapping, and we do not want to analyze the same keys and values for every
+   *     quantified formula again.
+   */
+  private <T extends Formula> T substitute(
+      final T pF,
+      final Map<? extends Formula, ? extends Formula> pFromToMapping,
+      final Map<Formula, ImmutableMap<String, Formula>> pFreeVariables) {
+    // The default transformation transforms the body of a quantified formula before the quantified
+    // formula is visited, i.e., with the same mapping as outside the quantified formula.
+    // Here, the mapping for the body depends on the bound variables. Thus, we get the original
+    // body in visitQuantifier and substitute in it on our own.
+    return formulaCreator.transformRecursivelyWithoutQuantifierBodies(
         new FormulaTransformationVisitor(this) {
           @Override
           public Formula visitFreeVariable(Formula f, String name) {
@@ -713,6 +752,58 @@ public abstract class AbstractFormulaManager<TFormulaInfo, TType, TEnv, TFuncDec
             }
           }
 
+          @Override
+          public BooleanFormula visitQuantifier(
+              BooleanFormula f,
+              Quantifier quantifier,
+              List<Formula> boundVariables,
+              BooleanFormula body) {
+            // Step 1: Remove all entries whose key contains a bound variable.
+            // The visitor provides a bound variable as the same formula as a free variable with
+            // the same name. However, within the body, this variable refers to the quantifier and
+            // not to the free variable from the mapping. Thus, neither the bound variable nor any
+            // term that contains it (like "g(b)" for a bound variable b) must be replaced.
+            Map<Formula, Formula> mappingForBody = new LinkedHashMap<>();
+            for (Map.Entry<? extends Formula, ? extends Formula> entry :
+                pFromToMapping.entrySet()) {
+              if (Collections.disjoint(
+                  getFreeVariables(entry.getKey(), pFreeVariables).values(), boundVariables)) {
+                mappingForBody.put(entry.getKey(), entry.getValue());
+              }
+            }
+            if (mappingForBody.isEmpty()) {
+              return f; // nothing to replace, keep the identical formula
+            }
+
+            // Step 2: Rename all bound variables that are free in one of the replacements.
+            // A replacement refers to the free variable. If we insert it into the body, the
+            // variable becomes bound by the quantifier and gets a different meaning (variable
+            // capture), e.g., substituting q with b in "forall b. (b | q)" would result in
+            // "forall b. (b | b)", which is "false", whereas the correct result
+            // "forall b'. (b' | b)" is equivalent to "b". Renaming a bound variable consistently
+            // in the binder and the body does not change the meaning of the quantified formula.
+            Map<Formula, Formula> renaming =
+                getRenamingForCapturedVariables(
+                    boundVariables, body, mappingForBody.values(), pFreeVariables);
+            List<Formula> newBoundVariables = new ArrayList<>(boundVariables);
+            newBoundVariables.replaceAll(variable -> renaming.getOrDefault(variable, variable));
+            // The renaming is a substitution on its own (and not part of the mapping for the
+            // body), because we need the renamed body below to check whether anything was
+            // replaced. It respects nested quantified formulas that bind the same variable again.
+            BooleanFormula renamedBody =
+                renaming.isEmpty() ? body : substitute(body, renaming, pFreeVariables);
+
+            // Step 3: Substitute in the body. The bound variables can no longer be captured.
+            BooleanFormula newBody = substitute(renamedBody, mappingForBody, pFreeVariables);
+            if (newBody.equals(renamedBody)) {
+              // No key occurs in the body. We keep the identical formula
+              // and also drop the renaming, which was only needed for inserting replacements.
+              return f;
+            }
+            return getQuantifiedFormulaManager()
+                .mkQuantifier(quantifier, newBoundVariables, newBody);
+          }
+
           private Formula replace(Formula f) {
             Formula out = pFromToMapping.get(f);
             if (out == null) {
@@ -721,7 +812,75 @@ public abstract class AbstractFormulaManager<TFormulaInfo, TType, TEnv, TFuncDec
               return out;
             }
           }
-        });
+        },
+        pF);
+  }
+
+  /**
+   * Get the free variables of a formula by their name.
+   *
+   * @param pCache cache for the result, see {@link #substitute(Formula, Map, Map)}.
+   */
+  private ImmutableMap<String, Formula> getFreeVariables(
+      Formula pFormula, Map<Formula, ImmutableMap<String, Formula>> pCache) {
+    return pCache.computeIfAbsent(pFormula, this::extractVariables);
+  }
+
+  /**
+   * Get a renaming for all bound variables of a quantified formula that would capture a free
+   * variable of a replacement, if the replacement was inserted into the body.
+   *
+   * @param pBoundVariables the bound variables of the quantified formula.
+   * @param pBody the body of the quantified formula.
+   * @param pReplacements the formulas that might be inserted into the body.
+   * @param pFreeVariables cache for free variables, see {@link #substitute(Formula, Map, Map)}.
+   * @return mapping from each bound variable that needs to be renamed to a new variable of the same
+   *     type, empty if no replacement contains a bound variable.
+   */
+  private ImmutableMap<Formula, Formula> getRenamingForCapturedVariables(
+      List<Formula> pBoundVariables,
+      BooleanFormula pBody,
+      Collection<Formula> pReplacements,
+      Map<Formula, ImmutableMap<String, Formula>> pFreeVariables) {
+    Map<String, Formula> freeVariablesOfReplacements = new LinkedHashMap<>();
+    for (Formula replacement : pReplacements) {
+      freeVariablesOfReplacements.putAll(getFreeVariables(replacement, pFreeVariables));
+    }
+    if (Collections.disjoint(freeVariablesOfReplacements.values(), pBoundVariables)) {
+      return ImmutableMap.of();
+    }
+
+    // A new name must not clash with any variable that is visible in the body afterward:
+    // - a free variable of the body (it would become bound by the quantifier),
+    // - a free variable of a replacement (it would be captured again), or
+    // - another bound variable of the same quantifier.
+    // Variables bound by nested quantified formulas do not matter. If such a formula binds a
+    // variable with the new name, the nested variable is renamed when we rename in the body.
+    // The new name depends only on the quantified formula and the replacements (and not on a
+    // global counter), such that equal substitutions result in equal formulas.
+    Set<String> usedNames = new HashSet<>(extractVariables(pBody).keySet());
+    usedNames.addAll(freeVariablesOfReplacements.keySet());
+    Map<Formula, String> namesOfBoundVariables = new LinkedHashMap<>();
+    for (Formula boundVariable : pBoundVariables) {
+      // The body does not need to contain the bound variable, thus we collect its name here.
+      String name = Iterables.getOnlyElement(extractVariables(boundVariable).keySet());
+      namesOfBoundVariables.put(boundVariable, name);
+      usedNames.add(name);
+    }
+
+    ImmutableMap.Builder<Formula, Formula> renaming = ImmutableMap.builder();
+    for (Formula boundVariable : pBoundVariables) {
+      if (freeVariablesOfReplacements.containsValue(boundVariable)) {
+        String name = namesOfBoundVariables.get(boundVariable);
+        String newName;
+        int index = 0;
+        do {
+          newName = name + RENAMED_BOUND_VARIABLE_SUFFIX + index++;
+        } while (!usedNames.add(newName));
+        renaming.put(boundVariable, makeVariable(getFormulaType(boundVariable), newName));
+      }
+    }
+    return renaming.buildOrThrow();
   }
 
   /**

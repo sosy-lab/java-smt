@@ -26,13 +26,22 @@ final class FormulaTransformationVisitorImpl implements FormulaVisitor<Void> {
   private final Map<Formula, Formula> pCache;
   private final FormulaVisitor<? extends Formula> delegate;
 
+  /**
+   * Whether the body of a quantified formula is transformed before the delegate is called for the
+   * quantified formula. If disabled, the delegate gets the original body and is responsible for
+   * transforming it, e.g., with a transformation that depends on the bound variables.
+   */
+  private final boolean transformQuantifierBodies;
+
   FormulaTransformationVisitorImpl(
       FormulaVisitor<? extends Formula> delegate,
       Deque<Formula> toProcess,
-      Map<Formula, Formula> pCache) {
+      Map<Formula, Formula> pCache,
+      boolean pTransformQuantifierBodies) {
     this.toProcess = Preconditions.checkNotNull(toProcess);
     this.pCache = Preconditions.checkNotNull(pCache);
     this.delegate = Preconditions.checkNotNull(delegate);
+    transformQuantifierBodies = pTransformQuantifierBodies;
   }
 
   @Override
@@ -92,7 +101,8 @@ final class FormulaTransformationVisitorImpl implements FormulaVisitor<Void> {
     Preconditions.checkNotNull(boundVariables);
     Preconditions.checkNotNull(body);
 
-    BooleanFormula transformedBody = (BooleanFormula) pCache.get(body);
+    BooleanFormula transformedBody =
+        transformQuantifierBodies ? (BooleanFormula) pCache.get(body) : body;
 
     if (transformedBody != null) {
       BooleanFormula newTt =
