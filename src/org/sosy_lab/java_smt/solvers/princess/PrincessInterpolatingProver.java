@@ -54,7 +54,8 @@ class PrincessInterpolatingProver extends PrincessAbstractProver<Integer>
   }
 
   @Override
-  public BooleanFormula getInterpolant(Collection<Integer> pTermNamesOfA) throws SolverException {
+  public BooleanFormula getInterpolant(Collection<Integer> pTermNamesOfA)
+      throws SolverException, InterruptedException {
     Set<Integer> indexesOfA = ImmutableSet.copyOf(pTermNamesOfA);
 
     // calc difference: termNamesOfB := assertedFormulas - termNamesOfA
@@ -69,7 +70,8 @@ class PrincessInterpolatingProver extends PrincessAbstractProver<Integer>
 
   @Override
   public List<BooleanFormula> getSeqInterpolants(
-      final List<? extends Collection<Integer>> pPartitions) throws SolverException {
+      final List<? extends Collection<Integer>> pPartitions)
+      throws SolverException, InterruptedException {
     // convert to needed data-structure
     final ArrayBuffer<scala.collection.immutable.Set<Object>> args = new ArrayBuffer<>();
     for (Collection<Integer> partition : pPartitions) {
@@ -86,6 +88,11 @@ class PrincessInterpolatingProver extends PrincessAbstractProver<Integer>
       // so we can do the same for getInterpolants().
       throw new SolverException(
           "Princess ran out of stack memory, try increasing the stack size.", e);
+    } catch (Exception e) {
+      if (e instanceof SimpleAPI.TimeoutException$) {
+        throw new InterruptedException();
+      }
+      throw e;
     }
 
     assert itps.length() == pPartitions.size() - 1
@@ -103,7 +110,7 @@ class PrincessInterpolatingProver extends PrincessAbstractProver<Integer>
   @Override
   public List<BooleanFormula> getTreeInterpolants(
       List<? extends Collection<Integer>> partitionedFormulas, int[] startOfSubTree)
-      throws SolverException {
+      throws SolverException, InterruptedException {
     // reconstruct the trees from the labels in post-order
     final Deque<Tree<scala.collection.immutable.Set<Object>>> stack = new ArrayDeque<>();
     final Deque<Integer> subtreeStarts = new ArrayDeque<>();
@@ -135,6 +142,11 @@ class PrincessInterpolatingProver extends PrincessAbstractProver<Integer>
       // so we can do the same for getInterpolants().
       throw new SolverException(
           "Princess ran out of stack memory, try increasing the stack size.", e);
+    } catch (Exception e) {
+      if (e instanceof SimpleAPI.TimeoutException$) {
+        throw new InterruptedException();
+      }
+      throw e;
     }
 
     List<BooleanFormula> result = tree2List(itps);
