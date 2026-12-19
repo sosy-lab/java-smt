@@ -66,6 +66,8 @@ abstract class PrincessAbstractProver<E> extends AbstractProverWithAllSat<E> {
 
     trackingStack.push(new Level());
     partitions.push(PathCopyingPersistentTreeMap.of());
+
+    api.setTimeoutChecker(shutdownNotifier::shouldShutdown);
   }
 
   @Override
@@ -78,8 +80,17 @@ abstract class PrincessAbstractProver<E> extends AbstractProverWithAllSat<E> {
    * SAT or UNSAT.
    */
   @Override
-  protected boolean isUnsatImpl() throws SolverException {
-    final Value result = api.checkSat(true);
+  protected boolean isUnsatImpl() throws SolverException, InterruptedException {
+    final Value result;
+    try {
+      result = api.checkSat(true);
+    } catch (Exception e) {
+      if (e instanceof SimpleAPI.TimeoutException$) {
+        throw new InterruptedException();
+      }
+      throw e;
+    }
+
     if (result.equals(SimpleAPI.ProverStatus$.MODULE$.Sat())) {
       return false;
     } else if (result.equals(SimpleAPI.ProverStatus$.MODULE$.Unsat())) {
@@ -93,7 +104,7 @@ abstract class PrincessAbstractProver<E> extends AbstractProverWithAllSat<E> {
   }
 
   @CanIgnoreReturnValue
-  protected int addConstraint0(BooleanFormula constraint) {
+  protected int addConstraint0(BooleanFormula constraint) throws InterruptedException {
     Preconditions.checkState(!closed);
 
     final int formulaId = idGenerator.getFreshId();
@@ -101,7 +112,16 @@ abstract class PrincessAbstractProver<E> extends AbstractProverWithAllSat<E> {
     api.setPartitionNumber(formulaId);
 
     final IFormula t = (IFormula) mgr.extractInfo(constraint);
-    api.addAssertion(api.abbrevSharedExpressions(t, creator.getEnv().getMinAtomsForAbbreviation()));
+    final IFormula abbrev;
+    try {
+      abbrev = api.abbrevSharedExpressions(t, creator.getEnv().getMinAtomsForAbbreviation());
+    } catch (Exception e) {
+      if (e instanceof SimpleAPI.TimeoutException$) {
+        throw new InterruptedException();
+      }
+      throw e;
+    }
+    api.addAssertion(abbrev);
 
     return formulaId;
   }

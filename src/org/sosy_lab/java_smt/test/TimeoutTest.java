@@ -73,7 +73,7 @@ public class TimeoutTest extends SolverBasedTest0 {
     assume()
         .withMessage("%s does not support interruption", solverToUse())
         .that(solverToUse())
-        .isNoneOf(Solvers.PRINCESS, Solvers.CVC5);
+        .isNotEqualTo(Solvers.CVC5);
   }
 
   @Test
