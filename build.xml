@@ -121,9 +121,12 @@ SPDX-License-Identifier: Apache-2.0
         <junit fork="true" printsummary="on" haltonfailure="yes">
             <classpath refid="classpath"/>
             <sysproperty key="java.library.path" value="lib/native/source/golem"/>
+            <formatter type="plain" usefile="false"/>
             <test name="org.sosy_lab.java_smt.solvers.opensmt.GolemNativeTests"/>
         </junit>
     </target>
+
+    <target name="test-all" depends="golem-test, tests" description="Run all tests, including golem-tests"/>
 
     <target name="publish" depends="tests, dist, publish-artifacts" description="Publish current version of JavaSMT to Ivy repository" />
 

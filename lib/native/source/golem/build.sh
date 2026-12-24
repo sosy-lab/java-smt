@@ -25,6 +25,8 @@ mkdir -p "$HERE/build"
 git -C "$SRC" fetch origin
 git -C "$SRC" reset --hard "$GOLEM_COMMIT"
 
+> "$HERE/golem_wrap.cpp"
+
 cmake -S "$HERE" -B "$HERE/build/cmake" -DCMAKE_BUILD_TYPE=Release -DGOLEM_SRC="$SRC"
 
 swig -c++ -java -package org.sosy_lab.java_smt.solvers.golem.api \
@@ -37,5 +39,3 @@ swig -c++ -java -package org.sosy_lab.java_smt.solvers.golem.api \
   "$HERE/swig/golem.i"
 
 cmake --build "$HERE/build/cmake" -j"$(nproc)"
-
-cp "$HERE/build/cmake/libgolemjni.so" "$HERE/"

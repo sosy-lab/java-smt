@@ -65,6 +65,6 @@ using namespace opensmt;
 // %include "swig/golem/ChcGraph.i"
 %include "swig/golem/ChcSystem.i"
 // %include "swig/golem/Engine.i"
-// %include "swig/golem/Normalizer.i"
+%include "swig/golem/Normalizer.i"
 //%include "swig/golem/TransformationPipeline.i"
 // %include "swig/golem/Witnesses.i"

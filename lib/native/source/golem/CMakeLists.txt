@@ -25,6 +25,8 @@ add_library(golemjni SHARED
     ${GOLEM_SRC}/src/bin/golem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/golem_wrap.cpp)
 
+set_target_properties(golemjni PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
 target_include_directories(golemjni PRIVATE
     ${JNI_INCLUDE_DIRS}
     ${CMAKE_BINARY_DIR}/_deps/opensmt-src)
