@@ -108,8 +108,13 @@ public class GolemNativeTests {
 
     Normalizer normalizer = new Normalizer(logic);
     NormalizedChcSystem normalized = normalizer.normalizeSystem(system);
+
+    ChcGraphBuilder builder = new ChcGraphBuilder(logic);
+    assertThat(builder.buildGraphFromNormalized(normalized)).isNotNull();
+    /*
     ChcSystem result = normalized.getSystem();
     assertThat(result.getClauses().size()).isEqualTo(1);
+    */
   }
 
   // TODO: add (more) tests

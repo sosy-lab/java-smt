@@ -62,9 +62,9 @@ using namespace opensmt;
 %include "swig/golem/opensmt-based/LogicFactory.i"
 %include "swig/golem/opensmt-based/ArithLogic.i"
 
-// %include "swig/golem/ChcGraph.i"
 %include "swig/golem/ChcSystem.i"
 // %include "swig/golem/Engine.i"
 %include "swig/golem/Normalizer.i"
+%include "swig/golem/ChcGraphBuilder.i"
 //%include "swig/golem/TransformationPipeline.i"
 // %include "swig/golem/Witnesses.i"
